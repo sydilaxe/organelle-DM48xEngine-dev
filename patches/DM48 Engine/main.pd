@@ -7684,14 +7684,14 @@
 #X obj 120 1000 s \$0-asnap;
 #X obj 20 1000 expr engastate == 2;
 #X obj 20 1025 sel 1 0;
-#X obj 20 1050 expr min(1 \, dbtorms(engapk) * 3) \; engarecn;
+#X obj 20 1050 expr min(1 \, if(engapk <= 0 \, 0 \, exp(0.1151292546 * (min(engapk \, 485) - 100))) * 3) \; engarecn;
 #X obj 20 1100 pack 0 0;
 #X obj 20 1125 t a b;
 #X obj 120 1150 expr min(engarecn + 1 \, 1023);
 #X obj 120 1175 v engarecn;
 #X obj 20 1150 unpack 0 0;
 #X obj 20 1200 tabwrite engrecov;
-#X obj 300 1050 expr int(min(127 \, max(0 \, engaph * 128))) \; min(1 \, dbtorms(engapk) * 3) * (engagatev > 0);
+#X obj 300 1050 expr int(min(127 \, max(0 \, engaph * 128))) \; min(1 \, if(engapk <= 0 \, 0 \, exp(0.1151292546 * (min(engapk \, 485) - 100))) * 3) * (engagatev > 0);
 #X obj 450 1100 f;
 #X obj 300 1075 t f b f;
 #X obj 300 1200 tabwrite engov0;

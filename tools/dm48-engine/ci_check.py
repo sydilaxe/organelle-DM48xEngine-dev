@@ -297,6 +297,49 @@ _a, _b, _s = t_long.trend(_r)
 check("nothing piles up over a 26-minute session (everything playing)", len(_r) >= 20 and _b < _a * 1.25 and not _e,
       f"first third {_a / 600:.2f} %, last third {_b / 600:.2f} % of one core here, trend {_s:+.1f} % per 10 min")
 
+# 13. Pd 0.53 (the Organelle's) and vanilla core only - offline Pd is usually newer, so these are checked by hand
+import glob as _glob
+_files = _glob.glob(os.path.join(P, "*.pd")) + _glob.glob(os.path.join(P, "engines", "*.pd")) + \
+    _glob.glob(os.path.join(P, "engines", "lib", "*.pd"))
+_EXTRA = ("sigmund~", "bonk~", "fiddle~", "bob~", "choice", "loop~", "lrshift~", "pique", "pd~", "stdout")
+_KNOWN = {"abs", "cos", "sin", "tan", "sqrt", "fmod", "if", "int", "max", "min", "pow", "random", "exp", "log",
+          "atan", "atan2", "floor", "ceil", "rint", "log10"}
+_found, _sigcut, _used, _vline = set(), [], set(), []
+for _f in _files:
+    _stack = [[]]
+    _rel = os.path.relpath(_f, P)
+    for _ln in open(_f).read().split(";\n"):
+        _ln = _ln.strip()
+        _w = _ln.split()
+        if _ln.startswith("#N canvas"):
+            _stack.append([])
+        elif _ln.startswith("#X restore"):
+            _stack.pop()
+            _stack[-1].append("subpatch")
+        elif _ln.startswith(("#X obj", "#X msg", "#X text", "#X floatatom", "#X symbolatom", "#X array")):
+            _stack[-1].append(" ".join(_w[4:]) if _w[1] == "obj" else _w[1])
+            if _w[1] == "obj" and len(_w) > 4:
+                if _w[4] in _EXTRA:
+                    _found.add(_w[4])
+                if _w[4] in ("expr", "expr~", "fexpr~"):
+                    _used |= set(_re.findall(r"([A-Za-z_][A-Za-z_0-9]*)\s*\(", " ".join(_w[5:])))
+                if _w[4] == "vline~" and not _rel.startswith("engines"):
+                    _vline.append(_rel)
+        elif _ln.startswith("#X connect"):
+            _a, _, _b, _bi = map(int, _w[2:6])
+            _o = _stack[-1]
+            if _bi >= 1 and _o[_b].split()[:1] in (["lop~"], ["hip~"], ["bp~"]) and _o[_a].split()[0].endswith("~"):
+                _sigcut.append(f"{_rel}: {_o[_a]} -> {_o[_b]}")
+check("only Pd's core objects (nothing from extra)", not _found, ", ".join(sorted(_found)) or "none")
+# a signal into lop~ / hip~ / bp~'s cutoff is Pd 0.54's: in 0.53 the connection fails without a word and the filter
+# sits closed (build a one-pole from rpole~ instead: k = 2 pi f / sr, at most 1)
+check("no signal cutoffs into lop~ / hip~ / bp~ (the Organelle's Pd)", not _sigcut, "; ".join(_sigcut[:3]) or "none")
+# expr's newer functions (mtof, ftom, dbtorms ...) may not be in 0.53's: write them out as arithmetic
+check("expr: only long-standing functions (the Organelle's Pd)", _used <= _KNOWN,
+      ", ".join(sorted(_used - _KNOWN)) or "none new")
+# a [vline~] outside an engine would get no input gate (ehost): a switched-off one queues every message it gets
+check("vline~ only inside engines (behind ehost's gate)", not _vline, ", ".join(sorted(set(_vline))) or "none")
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed: {', '.join(failures)}")
