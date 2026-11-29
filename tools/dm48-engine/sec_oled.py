@@ -1,71 +1,113 @@
-"""OLED status strip (top 8 pixel rows, above the 5 text lines), redrawn ~12 times a second:
-   [7 page tabs]  [loop bar: progress / blinking while recording]  [arp dot]  [breath meter]"""
+"""The OLED: every drawing message goes through one relay ([s eng-oled]) that marks the screen to be shown; frames
+every 60 ms (120 while the CPU is above 70 %) redraw only the parts of the status strip that changed and flip only
+when something was drawn. The status strip (top 8 pixel rows, above the 5 text lines):
+   [10 page tabs]  [loop bar: progress / blinking while recording]  [arp dot]  [breath meter]
+Also the page rows, the scope / loop views and the CPU meter."""
 from pdgen import Canvas
 from sec_ui import PAGES
 from sec_core import chain, to, msg_to, setv
 
-OSC = "s oscOut"
+OSC = "s eng-oled"          # every drawing message: through the relay in oled() (it marks the screen to be shown)
+TICK, TICK_BUSY, BUSY = 60, 120, 70     # ms between frames; while the CPU is above BUSY %
+
+
+def region(o, fr, outlet, sig, clear, x, y):
+    """one part of the strip: redrawn only when its state [expr sig] changed (or after a full redraw).
+    -> the trigger whose outlets draw it (after the clear)"""
+    ch = chain(o, fr, [f"expr {sig}", "change -1"], x, y, outlet=outlet)
+    o.c(msg_to(o, o.obj("r $0-stripall", x + 120, y), "set -1", x + 120, y + 25), 0, ch, 0)
+    t = to(o, ch, "t b b", x, y + 50)
+    o.c(msg_to(o, t, f"/oled/gFillArea 3 {clear} 0", x + 60, y + 75, outlet=1), 0, o.out, 0)
+    return t
 
 
 def oled():
-    o = Canvas("oled", w=1400, h=700)
-    o.comment("Status strip on the top 8 rows: page tabs, loop progress, arp, breath. Text lines stay below.", 20, 5)
-    out = o.obj(OSC, 20, 650)
-    lb = chain(o, o.obj("loadbang", 20, 30), ["delay 500"], 20, 55)
-    o.c(msg_to(o, lb, "/oled/gShowInfoBar 3 0", 20, 105), 0, out, 0)
-    met = to(o, lb, "metro 80", 200, 105)
-    fr = to(o, met, "t b b b b b b", 200, 130)
-    # 5: clear the strip
-    o.c(msg_to(o, fr, "/oled/gFillArea 3 0 0 128 8 0", 600, 160, outlet=5), 0, out, 0)
-    # 4: page tabs (outline each, fill the current one)
-    tabs = to(o, fr, "t b b", 450, 160, outlet=4)
+    """The OLED: a relay that all drawing goes through, and the status strip.
+    Frames come every 60 ms (120 while the CPU is above 70 %: the OLED's program runs on the same core, and under
+    load its messages are lost or late). Each part of the strip is redrawn only when what it shows changed, and the
+    screen is flipped (shown) only when something was drawn since the last frame - by the strip, the page rows, the
+    views or the text lines. Idle, nothing is sent."""
+    o = Canvas("oled", w=1500, h=800)
+    o.comment("Relay: draws -> screen dirty; frames every 60 ms (120 when busy): changed strip parts, then a flip if dirty",
+              20, 5)
+    raw = o.obj("s oscOut", 20, 750)
+    # the relay: [s eng-oled] -> oscOut, marking the screen dirty; text lines mark it too
+    rl = chain(o, o.obj("r eng-oled", 1300, 30), ["t a b"], 1300, 55)
+    o.c(rl, 0, raw, 0)
+    dirty = o.obj("v engodirty", 1300, 130)
+    one = msg_to(o, rl, "1", 1360, 80, outlet=1)
+    o.c(one, 0, dirty, 0)
+    for k in range(1, 6):
+        o.c(o.obj(f"r screenLine{k}", 1300 + 40 * k, 105 - 15 * (k % 2)), 0, one, 0)
+    o.out = o.obj(OSC, 20, 700)
+    lb = chain(o, o.obj("loadbang", 20, 30), ["delay 500", "t b b"], 20, 55)
+    o.c(msg_to(o, lb, "/oled/gShowInfoBar 3 0", 120, 105, outlet=1), 0, o.out, 0)
+    # the frame clock: a delay that re-arms itself, 60 ms or 120 when busy
+    tk = o.obj("delay", 200, 105)
+    o.c(lb, 0, tk, 0)
+    fr = to(o, tk, "t b b b b b b b", 200, 130)
+    o.c(to(o, fr, f"expr if(engcpu > {BUSY}, {TICK_BUSY}, {TICK})", 280, 105, outlet=0), 0, tk, 0)
+    blink = o.obj("timer", 1100, 130)                      # (REC blinks: 80 ms on, 80 off, as before)
+    o.c(lb, 0, blink, 0)
+    # 6: first, the positions: MIDI loop ($0-cur) and audio loop playhead ($0-asnap, while it plays)
+    o.c(fr, 6, o.obj("s $0-cur", 300, 155), 0)
+    asn = chain(o, fr, ["expr (engastate == 3) || (engastate == 4)", "sel 1"], 400, 155, outlet=6)
+    o.c(asn, 0, o.obj("s $0-asnap", 400, 205), 0)
+    # 5: page tabs (outline each, fill the current one)
+    tabs = region(o, fr, 5, "engpage", "0 0 44 8", 450, 230)
     for i in range(len(PAGES)):           # 4 px a page: fits left of the loop bar (x 46)
-        o.c(msg_to(o, tabs, f"/oled/gBox 3 {i * 4} 1 3 5 1", 450 + i * 20, 185 + (i % 2) * 20, outlet=1), 0, out, 0)
-    o.c(msg_to(o, to(o, tabs, "expr engpage * 4", 450, 230), "/oled/gFillArea 3 $1 1 3 5 1", 450, 255), 0, out, 0)
-    # 3: loop bar 46..93
-    lpb = to(o, fr, "t b b b", 200, 300, outlet=3)
-    to(o, lpb, "s $0-cur", 300, 325, outlet=2)
-    st = chain(o, lpb, ["v englstate", "sel 0 1 2 3 4"], 200, 350, outlet=1)
+        o.c(msg_to(o, tabs, f"/oled/gBox 3 {i * 4} 1 3 5 1", 450 + i * 20, 305 + (i % 2) * 20, outlet=0), 0, o.out, 0)
+    o.c(msg_to(o, to(o, tabs, "expr engpage * 4", 650, 305), "/oled/gFillArea 3 $1 1 3 5 1", 650, 330), 0, o.out, 0)
+    # 4: loop bar 46..93 and the audio loop's line under it (row 7). Its state: the MIDI loop's state, fill width
+    # (PLAY / DUB) or blink phase (REC); the audio loop's state and playhead pixel
+    o.c(fr, 6, blink, 1)                                   # (with the positions: before any region's state)
+    bph = to(o, blink, "expr int($f1 / 80) % 2", 1100, 155)
+    o.c(bph, 0, o.obj("v engoblink", 1100, 180), 0)
+    sig = ("englstate * 1000000 + if((englstate == 2) || (englstate == 3), max(1, int(48 * englcur / max(1, engllen))),"
+           " if(englstate == 1, engoblink, 0)) * 1000 + engastate * 200 + if((engastate == 3) || (engastate == 4),"
+           " max(1, int(48 * engaph)), 0)")
+    lp = region(o, fr, 4, sig, "44 0 52 8", 200, 230)
+    lpb = to(o, lp, "t b b", 200, 305)
+    st = chain(o, lpb, ["v englstate", "sel 0 1 2 3 4"], 200, 330, outlet=1)
     box = o.msg("/oled/gBox 3 46 1 48 6 1", 400, 400)
-    o.c(box, 0, out, 0)
+    o.c(box, 0, o.out, 0)
     for i in (1, 2, 3, 4):
         o.c(st, i, box, 0)
-    # REC: blink a full bar
-    bl = o.obj("f", 200, 425)
-    o.c(st, 1, bl, 0)
-    o.c(to(o, bl, "== 0", 240, 425), 0, bl, 1)
-    rs = to(o, bl, "sel 1", 200, 450)
-    o.c(msg_to(o, rs, "/oled/gFillArea 3 46 1 48 6 1", 200, 475), 0, out, 0)
-    # PLAY / DUB: fill to the position (DUB also shows a marker every 1/4)
+    rs = chain(o, st, ["v engoblink", "sel 0"], 200, 400, outlet=1)    # (REC: a full bar, blinking)
+    o.c(msg_to(o, rs, "/oled/gFillArea 3 46 1 48 6 1", 200, 450), 0, o.out, 0)
     pp = o.obj("t b", 300, 425)
     o.c(st, 2, pp, 0)
     o.c(st, 3, pp, 0)
     pw = chain(o, pp, ["expr int(48 * englcur / max(1, engllen))", "max 1"], 300, 450)
-    o.c(msg_to(o, pw, "/oled/gFillArea 3 46 1 $1 6 1", 300, 500), 0, out, 0)
+    o.c(msg_to(o, pw, "/oled/gFillArea 3 46 1 $1 6 1", 300, 500), 0, o.out, 0)
     dm = o.obj("t b", 450, 425)
     o.c(st, 3, dm, 0)
     for q in (1, 2, 3):
-        o.c(msg_to(o, dm, f"/oled/gInvertArea 3 {46 + q * 12} 2 1 4", 450 + q * 40, 450), 0, out, 0)
-    # 3b: audio loop: a 1-pixel line under the loop bar (playhead while playing, full while recording)
+        o.c(msg_to(o, dm, f"/oled/gInvertArea 3 {46 + q * 12} 2 1 4", 450 + q * 40, 450), 0, o.out, 0)
     al = chain(o, lpb, ["expr engastate", "sel 2 3 4 1"], 450, 560, outlet=0)
-    o.c(msg_to(o, al, "/oled/gFillArea 3 46 7 48 1 1", 450, 600), 0, out, 0)
-    o.c(msg_to(o, al, "/oled/gFillArea 3 46 7 2 1 1", 650, 600, outlet=3), 0, out, 0)
+    o.c(msg_to(o, al, "/oled/gFillArea 3 46 7 48 1 1", 450, 600), 0, o.out, 0)
+    o.c(msg_to(o, al, "/oled/gFillArea 3 46 7 2 1 1", 650, 600, outlet=3), 0, o.out, 0)
     alp = o.obj("t b", 550, 585)
     o.c(al, 1, alp, 0)
     o.c(al, 2, alp, 0)
-    o.c(alp, 0, o.obj("s $0-asnap", 600, 610), 0)
     o.c(msg_to(o, chain(o, alp, ["expr max(1, int(48 * engaph))"], 550, 610), "/oled/gFillArea 3 46 7 $1 1 1", 550, 640),
-        0, out, 0)
-    # 2: arp dot at 97
-    ar = chain(o, fr, ["v engarpon", "sel 1"], 700, 300, outlet=2)
-    o.c(msg_to(o, ar, "/oled/gFillArea 3 97 2 3 4 1", 700, 350), 0, out, 0)
-    # 1: breath meter 102..127
-    bw = chain(o, fr, ["v engarpbr", "expr int(25 * $f1 / 127)", "max 1"], 900, 300, outlet=1)
-    bb = to(o, fr, "t b", 1000, 300, outlet=1)
-    o.c(msg_to(o, bb, "/oled/gBox 3 102 1 26 6 1", 1000, 325), 0, out, 0)
-    o.c(msg_to(o, bw, "/oled/gFillArea 3 102 2 $1 4 1", 900, 375), 0, out, 0)
-    # 0: show it
-    o.c(msg_to(o, fr, "/oled/gFlip 3", 200, 600), 0, out, 0)
+        0, o.out, 0)
+    # 3: arp dot at 97
+    ar = region(o, fr, 3, "engarpon", "96 0 5 8", 700, 230)
+    o.c(msg_to(o, chain(o, ar, ["v engarpon", "sel 1"], 700, 305), "/oled/gFillArea 3 97 2 3 4 1", 700, 355), 0, o.out, 0)
+    # 2: breath meter 102..127
+    br = region(o, fr, 2, "max(1, int(25 * engarpbr / 127))", "101 0 27 8", 900, 230)
+    bt = to(o, br, "t b b", 900, 305)
+    o.c(msg_to(o, bt, "/oled/gBox 3 102 1 26 6 1", 1000, 330, outlet=1), 0, o.out, 0)
+    o.c(msg_to(o, chain(o, bt, ["expr max(1, int(25 * engarpbr / 127))"], 900, 330), "/oled/gFillArea 3 102 2 $1 4 1",
+               900, 380), 0, o.out, 0)
+    # 1: (spare)  0: show it, if anything was drawn since the last frame
+    fl = chain(o, fr, ["v engodirty", "sel 1", "t b b"], 200, 650, outlet=0)
+    o.c(msg_to(o, fl, "0", 300, 675, outlet=1), 0, o.obj("v engodirty", 300, 700), 0)
+    o.c(msg_to(o, fl, "/oled/gFlip 3", 200, 700), 0, raw, 0)
+    # the whole strip again every 3 s, in case anything else drew over it (a few messages)
+    sa = o.obj("s $0-stripall", 120, 205)
+    o.c(to(o, msg_to(o, lb, "1", 120, 155, outlet=1), "metro 3000", 120, 180), 0, sa, 0)
     return o
 
 
@@ -217,3 +259,47 @@ def send_wave(c, src, out, x, y):
     """engscy (128 y values) -> one /oled/gWaveform message (as the Organelle's own patches do)"""
     g = to(c, to(c, src, "array get engscy", x, y), "list prepend sendtyped /oled/gWaveform ib 3", x, y + 25)
     c.c(to(c, g, "list trim", x, y + 50), 0, out, 0)
+
+
+
+def cpu_meter():
+    """The CPU meter: Pd's own CPU time ([cputime]) over each second, as a share of one core (Pd's audio runs on
+    one), and the peak: the highest second of the last ten. Kept in [v engcpu] / [v engcpupk] (the screen throttle
+    reads engcpu). Shown on the ENGINE page, right of the engine's name on row 1, as 'c34 p51', redrawn once a
+    second only when it changed, and again after row 1 is redrawn (which clears the row)."""
+    c = Canvas("cpu-meter", w=900, h=700)
+    c.comment("cputime each second -> engcpu (%), engcpupk (max of the last 10 s) -> ENGINE page row 1", 20, 5)
+    met = to(c, msg_to(c, c.obj("loadbang", 20, 30), "1", 20, 55), "metro 1000", 20, 80)
+    tb = to(c, met, "t b b", 20, 105)
+    ct = c.obj("cputime", 20, 130)
+    c.c(tb, 1, ct, 1)                    # read the last second's CPU time ...
+    c.c(tb, 0, ct, 0)                    # ... then restart the count
+    pc = chain(c, ct, ["expr min(100, int($f1 / 10 + 0.5))", "t b f f"], 20, 155)
+    to(c, pc, "v engcpu", 250, 205, outlet=2)
+    # the last ten seconds in a ring [array engcpuh]; its max is the peak
+    ix = c.obj("f 0", 150, 205)
+    c.c(to(c, ix, "+ 1", 190, 230), 0, c.obj("mod 10", 190, 255), 0)
+    c.c(len(c.items) - 1, 0, ix, 1)
+    tw = c.obj("tabwrite engcpuh", 120, 280)
+    c.c(ix, 0, tw, 1)
+    pt = to(c, pc, "t f b", 120, 180, outlet=1)
+    c.c(pt, 1, ix, 0)                    # index first, then the value
+    c.c(pt, 0, tw, 0)
+    mx = chain(c, pc, ["array max engcpuh", "t f f"], 20, 305)
+    to(c, mx, "v engcpupk", 120, 355, outlet=1)
+    # draw: only on the ENGINE page (5) with the rows shown, and only when the text changed
+    txt = c.obj("expr engcpu * 1000 + engcpupk", 20, 400)
+    c.c(mx, 0, txt, 0)
+    ch = chain(c, txt, ["change -1"], 20, 425)
+    rr = chain(c, c.obj("r $0-row5", 300, 375), ["route 1", "t b", "delay 0", "t b b"], 300, 400)   # row 1 was redrawn
+    c.c(msg_to(c, rr, "set -1", 400, 475, outlet=1), 0, ch, 0)
+    c.c(rr, 0, txt, 0)
+    go = chain(c, ch, ["expr (engpage == 5) && (engview == 0)", "sel 1", "t b b"], 20, 450)
+    out = c.obj(OSC, 20, 650)
+    c.c(msg_to(c, go, "/oled/gFillArea 3 84 9 44 10 0", 200, 525, outlet=1), 0, out, 0)
+    dr = to(c, go, "expr engcpu; engcpupk", 20, 525)
+    pp = c.obj("pack 0 0", 20, 550)
+    c.c(dr, 1, pp, 1)
+    c.c(dr, 0, pp, 0)
+    c.c(msg_to(c, pp, "/oled/gPrintln 3 86 10 8 1 c$1 p$2", 20, 600), 0, out, 0)
+    return c

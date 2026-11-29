@@ -433,8 +433,8 @@ def control():
     ovt = to(a, ovm, "t b b", 20, 975)
     to(a, ovt, "s $0-asnap", 120, 1000, outlet=1)
     ovs = chain(a, ovt, ["expr engastate == 2", "sel 1 0"], 20, 1000)
-    # first take: by time
-    rv = to(a, ovs, "expr min(1, dbtorms(engapk) * 3); engarecn", 20, 1050)
+    # first take: by time (dbtorms written out: the Organelle's Pd 0.53 [expr] may not have it)
+    rv = to(a, ovs, "expr min(1, if(engapk <= 0, 0, exp(0.1151292546 * (min(engapk, 485) - 100))) * 3); engarecn", 20, 1050)
     rvp = a.obj("pack 0 0", 20, 1100)
     a.c(rv, 1, rvp, 1)
     a.c(rv, 0, rvp, 0)
@@ -445,7 +445,7 @@ def control():
     a.c(rvu, 1, rvw, 1)       # index (unpack: right outlet first)
     a.c(rvu, 0, rvw, 0)       # then the value
     # overdubs: max of what is there (or 0 on the first pass) and the input level, at the playhead bin
-    od = to(a, ovs, "expr int(min(127, max(0, engaph * 128))); min(1, dbtorms(engapk) * 3) * (engagatev > 0)", 300, 1050,
+    od = to(a, ovs, "expr int(min(127, max(0, engaph * 128))); min(1, if(engapk <= 0, 0, exp(0.1151292546 * (min(engapk, 485) - 100))) * 3) * (engagatev > 0)", 300, 1050,
             outlet=1)
     odv = a.obj("f", 450, 1100)
     a.c(od, 1, odv, 1)

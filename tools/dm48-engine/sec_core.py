@@ -302,6 +302,32 @@ def combos():
     return cb
 
 
+def route_voices(c, src, cl, kind, name, x, y, master=False):
+    """src: a bend 'ch', breath 'ch note v' or timbre 'ch v' -> the voice that plays the channel, alone (the clone's
+    2nd inlet: 'voice kind ...'), from [array engchmask] (a bit per voice: see gen_voice). Every voice used to get
+    every message and test it with an [expr] (8 tests a message, ~1 % of an x86 core at 3200 messages a second).
+    No voice on the channel: nothing. Several (one channel for all notes), or a layer's master channel (its bend
+    moves every voice of the layer): broadcast to [r name] as before. Each voice still tests what it gets."""
+    t = to(c, src, "t a a", x, y)
+    ch = to(c, t, "list split 1", x + 100, y + 25, outlet=1)
+    M = "engchmask[$f1]"
+    one = f"if(int({M}) & (int({M}) - 1), 0, int(log({M}) / log(2) + 1.5))"
+    dest = f"if({M} == 0, -1, {one})"
+    if master:
+        dest = f"if($f1 == 17 * int($f1 / 17) + 1, 0, {dest})"
+    d = chain(c, ch, [f"expr {dest}", "t f f f"], x + 100, y + 50)
+    to_one, to_all = c.obj("spigot", x, y + 125), c.obj("spigot", x + 60, y + 125)
+    c.c(to(c, d, "> 0", x + 100, y + 100, outlet=2), 0, to_one, 1)
+    c.c(to(c, d, "== 0", x + 140, y + 100, outlet=1), 0, to_all, 1)
+    pre = c.obj("list prepend", x, y + 150)
+    c.c(msg_to(c, d, f"$1 {kind}", x + 180, y + 100, outlet=0), 0, pre, 1)
+    c.c(t, 0, to_one, 0)
+    c.c(t, 0, to_all, 0)
+    c.c(to_one, 0, pre, 0)
+    c.c(pre, 0, cl, 1)
+    to(c, to_all, f"s {name}", x + 60, y + 175)
+
+
 def process():
     pr = Canvas("process", w=1400, h=700)
     rlt = chain(pr, pr.obj("r eng-live", 20, 20), ["t a a"], 20, 45)
@@ -406,7 +432,7 @@ def process():
     bt = to(pr, bx, "t b f", 400, 275)
     pr.c(bt, 1, tw, 0)
     pr.c(bt, 0, bf, 0)
-    to(pr, bf, "s eng-bend", 400, 350)
+    route_voices(pr, bf, cl, 0, "eng-bend", 400, 350, master=True)
     # ---- breath: pressure, poly pressure, CC 2/7/11 -> "ch note v127"
     brin = pr.obj("s $0-brin", 650, 280)
     pr.c(msg_to(pr, rt, "$1 -1 $2", 650, 170, outlet=2), 0, brin, 0)
@@ -420,7 +446,7 @@ def process():
     tpk = pr.obj("pack 0 0", 960, 255)
     pr.c(tbx, 1, tpk, 1)
     pr.c(tbx, 0, tpk, 0)
-    to(pr, tpk, "s eng-timbre", 960, 280)
+    route_voices(pr, tpk, cl, 2, "eng-timbre", 960, 280)
     to(pr, to(pr, ccr, "expr $f2 / 211.67", 1090, 230, outlet=4), "s eng-vibdepth", 1090, 255)
     ano = msg_to(pr, ccr, "stop", 1220, 230, outlet=5)
     pr.c(ccr, 6, ano, 0)
@@ -429,14 +455,28 @@ def process():
     bpk = pr.obj("pack 0 0 0", 650, 385)
     for k in (2, 1, 0):
         pr.c(bx3, k, bpk, k)
-    to(pr, bpk, "s eng-breath", 650, 410)
+    route_voices(pr, bpk, cl, 1, "eng-breath", 650, 410)
     return pr
 
 
 def monitor():
     mo = Canvas("monitor", w=1000, h=450)
-    mo.comment("Live MIDI as text for the ENGINE page", 20, 5)
-    mrt = chain(mo, mo.obj("r eng-live", 20, 30), ["route 0 1 2 3 4"], 20, 55)
+    mo.comment("Live MIDI as text for the ENGINE page: the last message kept as it is, made text when it is shown", 20, 5)
+    # each message (note-ons only) is kept raw and marks the line dirty; the ENGINE page's 10 Hz display asks for
+    # the text ([s eng-monfmt]) only when it draws - formatting every message cost more than everything else here
+    lv = chain(mo, mo.obj("r eng-live", 600, 30), ["route 0"], 600, 55)
+    raw = mo.obj("list", 20, 30)
+    keep = mo.obj("t b a", 700, 155)
+    mo.c(keep, 1, raw, 1)
+    mo.c(keep, 0, mo.obj("s eng-mondirty", 700, 180), 0)
+    mo.c(lv, 1, keep, 0)
+    lnt = to(mo, lv, "t a a", 600, 80)
+    lns = mo.obj("spigot", 600, 130)
+    mo.c(to(mo, lnt, "expr $f3 > 0", 650, 105, outlet=1), 0, lns, 1)
+    mo.c(lnt, 0, lns, 0)
+    mo.c(to(mo, lns, "list prepend 0", 600, 155), 0, keep, 0)
+    mo.c(mo.obj("r eng-monfmt", 20, 5), 0, raw, 0)
+    mrt = chain(mo, raw, ["route 0 1 2 3 4"], 20, 55)
     smon = mo.obj("s eng-mon", 20, 380)
     nt = to(mo, mrt, "t a a", 20, 90)
     nsp = to(mo, nt, "spigot", 20, 140)

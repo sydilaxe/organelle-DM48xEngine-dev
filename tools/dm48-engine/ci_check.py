@@ -263,6 +263,142 @@ check("mono legato glides up and back", 61 < mid(g["mono"], 37) < 65 and abs(mid
       and 61 < mid(g["mono"], 87) < 65 and abs(mid(g["mono"], 120) - 56.9) < 0.3,
       f"{mid(g['mono'], 37)} {mid(g['mono'], 60)} {mid(g['mono'], 87)} {mid(g['mono'], 120)}")
 
+# 11b. the arpeggiator: on, it plays the held chord's notes in turn; off again, notes pass straight through
+ev = [(300, "notesRaw 78 100"), (350, "notesRaw 78 0")]
+for ch, n in ((2, 60), (3, 64), (4, 67)):
+    ev += [(500, f"eng-in 0 {ch} {n} 90"), (3000, f"eng-in 0 {ch} {n} 0")]
+ev += [(500 + k * 20, f"eng-in 4 2 11 {int(30 + 97 * k / 124)}") for k in range(125)]
+ev += [(3300, "notesRaw 78 100"), (3350, "notesRaw 78 0"), (3600, "eng-in 0 2 62 100"), (3601, "eng-in 4 2 11 100"),
+       (4600, "eng-in 0 2 62 0"), (5200, "knob3 0.2")]
+log = run(P, ev, extra_prints=["eng-live"])
+_ons = [l.split()[3] for l in log.splitlines() if l.startswith("eng-live: 0") and not l.endswith(" 0")]
+x = audio(P).mean(1)
+_f = f0(x[int(3.8 * SR):int(4.4 * SR)])
+check("arpeggiator steps through the held chord; off, notes pass", {"60", "64", "67"} <= set(_ons[:-1]) and
+      len(_ons) >= 10 and abs(cents(_f, 293.66)) < 40, f"{len(_ons)} note-ons; after off {_f:.0f} Hz")
+
+# 12. CPU: messages reach only the engine that runs; nothing piles up over a long session
+# (a switched-off [vline~] queues every message it gets: Glint's strike, sent to every voice's switched-off Glint,
+# made each note cost more than the last)
+import re as _re
+_lines = open(os.path.join(P, "ehost.pd")).read().split(";\n")
+_objs = [" ".join(l.split()[4:]) for l in _lines if l.startswith(("#X obj", "#X msg", "#X text"))]
+_eng = [i for i, o in enumerate(_objs) if o.startswith("\\$2 eng")]
+_into = [_objs[int(l.split()[2])] for l in _lines if l.startswith("#X connect") and int(l.split()[4]) in _eng]
+check("an engine hears its voice only through the selection gate (or its replay)",
+      len(_eng) == 1 and len(_into) >= 6 and all(o.startswith(("spigot", "route 0 1 2")) for o in _into),
+      ", ".join(sorted(set(_into))))
+# switched to while a bent note sounds: the new engine starts at the bent pitch (the replay)
+ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0"), (200, f"knob1 {HALO}"),
+      (600, "eng-in 0 2 57 100"), (601, "eng-in 4 2 11 100"), (900, f"eng-in 1 2 {8192 + 2048} 0")]
+_sw = [e for e in ("volt", "velvet", "lyra") if e in ENGINES]
+for k, e in enumerate(_sw):
+    ev.append((1500 + 1000 * k, f"knob1 {(ENGINES.index(e) + 0.5) / NE}"))
+ev += [(1500 + 1000 * len(_sw), "eng-in 0 2 57 0"), (2000 + 1000 * len(_sw), "knob1 0.1")]
+log = run(P, ev)
+x = audio(P).mean(1)
+_ref = f0(x[int(1.0 * SR):int(1.4 * SR)])                  # (the bent pitch, on Halo before the first switch)
+_dev = [cents(f0(x[int((1.6 + k) * SR):int((2.4 + k) * SR)]), _ref) for k in range(len(_sw))]
+check("an engine switched to under a bent note plays the bent pitch", _ref > 400 and all(abs(d) < 25 for d in _dev),
+      f"bent {_ref:.0f} Hz; " + ", ".join(f"{e} {d:+.0f} c" for e, d in zip(_sw, _dev)))
+import t_long
+_f = t_long.fast(P, 5)
+_a, _b, _ = t_long.trend(_f)
+check("nothing piles up: 50 notes a second for 5 minutes (audio off)", len(_f) >= 3 and _b < _a * 1.5,
+      f"CPU per minute {' '.join(f'{v:.0f}' for v in _f)} ms")
+_r, _e = t_long.measure(P, 26)
+_a, _b, _s = t_long.trend(_r)
+check("nothing piles up over a 26-minute session (everything playing)", len(_r) >= 20 and _b < _a * 1.25 and not _e,
+      f"first third {_a / 600:.2f} %, last third {_b / 600:.2f} % of one core here, trend {_s:+.1f} % per 10 min")
+
+# 13. Pd 0.53 (the Organelle's) and vanilla core only - offline Pd is usually newer, so these are checked by hand
+import glob as _glob
+_files = _glob.glob(os.path.join(P, "*.pd")) + _glob.glob(os.path.join(P, "engines", "*.pd")) + \
+    _glob.glob(os.path.join(P, "engines", "lib", "*.pd"))
+_EXTRA = ("sigmund~", "bonk~", "fiddle~", "bob~", "choice", "loop~", "lrshift~", "pique", "pd~", "stdout")
+_KNOWN = {"abs", "cos", "sin", "tan", "sqrt", "fmod", "if", "int", "max", "min", "pow", "random", "exp", "log",
+          "atan", "atan2", "floor", "ceil", "rint", "log10"}
+_found, _sigcut, _used, _vline = set(), [], set(), []
+for _f in _files:
+    _stack = [[]]
+    _rel = os.path.relpath(_f, P)
+    for _ln in open(_f).read().split(";\n"):
+        _ln = _ln.strip()
+        _w = _ln.split()
+        if _ln.startswith("#N canvas"):
+            _stack.append([])
+        elif _ln.startswith("#X restore"):
+            _stack.pop()
+            _stack[-1].append("subpatch")
+        elif _ln.startswith(("#X obj", "#X msg", "#X text", "#X floatatom", "#X symbolatom", "#X array")):
+            _stack[-1].append(" ".join(_w[4:]) if _w[1] == "obj" else _w[1])
+            if _w[1] == "obj" and len(_w) > 4:
+                if _w[4] in _EXTRA:
+                    _found.add(_w[4])
+                if _w[4] in ("expr", "expr~", "fexpr~"):
+                    _used |= set(_re.findall(r"([A-Za-z_][A-Za-z_0-9]*)\s*\(", " ".join(_w[5:])))
+                if _w[4] == "vline~" and not _rel.startswith("engines"):
+                    _vline.append(_rel)
+        elif _ln.startswith("#X connect"):
+            _a, _, _b, _bi = map(int, _w[2:6])
+            _o = _stack[-1]
+            if _bi >= 1 and _o[_b].split()[:1] in (["lop~"], ["hip~"], ["bp~"]) and _o[_a].split()[0].endswith("~"):
+                _sigcut.append(f"{_rel}: {_o[_a]} -> {_o[_b]}")
+check("only Pd's core objects (nothing from extra)", not _found, ", ".join(sorted(_found)) or "none")
+# a signal into lop~ / hip~ / bp~'s cutoff is Pd 0.54's: in 0.53 the connection fails without a word and the filter
+# sits closed (build a one-pole from rpole~ instead: k = 2 pi f / sr, at most 1)
+check("no signal cutoffs into lop~ / hip~ / bp~ (the Organelle's Pd)", not _sigcut, "; ".join(_sigcut[:3]) or "none")
+# expr's newer functions (mtof, ftom, dbtorms ...) may not be in 0.53's: write them out as arithmetic
+check("expr: only long-standing functions (the Organelle's Pd)", _used <= _KNOWN,
+      ", ".join(sorted(_used - _KNOWN)) or "none new")
+# a [vline~] outside an engine would get no input gate (ehost): a switched-off one queues every message it gets
+check("vline~ only inside engines (behind ehost's gate)", not _vline, ", ".join(sorted(set(_vline))) or "none")
+
+# 14. the screen: nothing sent while nothing changes; frames at most every 60 ms (120 while the CPU is above 70 %)
+# (the OLED's messages go out over OSC from the same Pd, and its program runs on the same core)
+def _flips(c):
+    """counts oscOut messages (printed on h-count) and prints the time between flips; h-busy N fakes the CPU meter"""
+    r = c.obj("r oscOut", 900, 700)
+    tb = c.obj("t b", 900, 720)
+    n, inc = c.obj("f 0", 900, 740), c.obj("+ 1", 950, 740)
+    c.c(r, 0, tb, 0)
+    c.c(tb, 0, n, 0)
+    c.c(n, 0, inc, 0)
+    c.c(inc, 0, n, 1)
+    cnt = c.obj("f", 1000, 760)
+    c.c(inc, 0, cnt, 1)
+    c.c(c.obj("r h-count", 1000, 700), 0, cnt, 0)
+    c.c(cnt, 0, c.obj("print NMSG", 1000, 790), 0)
+    rf = c.obj("route /oled/gFlip", 1100, 720)
+    c.c(r, 0, rf, 0)
+    tf = c.obj("t b b", 1100, 745)
+    c.c(rf, 0, tf, 0)
+    tm = c.obj("timer", 1100, 770)
+    c.c(tf, 1, tm, 1)                  # the time since the last flip ...
+    c.c(tf, 0, tm, 0)                  # ... then restart
+    c.c(tm, 0, c.obj("print FLIPDT", 1100, 800), 0)
+    c.c(c.obj("r h-busy", 1200, 700), 0, c.obj("v engcpu", 1200, 730), 0)
+
+
+def _screen(ev, secs):
+    """-> OLED messages a second from 5 s on (after start-up), and the times between flips"""
+    log = run(P, ev + [(5000, "h-count bang"), (secs * 1000, "h-count bang"), (secs * 1000 + 100, "knob3 0.2")],
+              extra=_flips, record=False, dsp=False)
+    n = [float(l.split()[-1]) for l in log.splitlines() if l.startswith("NMSG:")]
+    dts = [float(l.split()[-1]) for l in log.splitlines() if l.startswith("FLIPDT:")][1:]
+    return (n[-1] - n[0]) / (secs - 5) if len(n) == 2 else 999, dts
+
+
+_idle, _ = _screen([], 20)
+_br = [(1000, "eng-in 0 2 60 100")] + [(t, f"eng-in 4 2 11 {70 + int(40 * np.sin(t / 300))}") for t in range(1100, 10000, 10)]
+_play, _dt = _screen(_br, 10)
+_busy, _dtb = _screen(_br + [(t, "h-busy 85") for t in range(500, 10000, 20)], 10)
+_med = lambda v: sorted(v)[len(v) // 2] if v else 0
+check("screen: nothing sent while idle, frames 60 ms apart, 120 when the CPU is above 70 %",
+      _idle < 8 and _dt and min(_dt) >= 59 and _dtb and _med(_dtb) >= 119,
+      f"idle {_idle:.1f} messages/s; breathing {_play:.0f}/s, flips >= {min(_dt or [0]):.0f} ms apart; "
+      f"busy: median {_med(_dtb):.0f} ms")
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed: {', '.join(failures)}")
