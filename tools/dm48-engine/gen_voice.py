@@ -20,6 +20,33 @@ def build(out_dir):
     split = v.obj("expr int($f1 / 128); $f1 % 128", 160, 125)
     v.c(keyt, 1, split, 0)
     v.c(keyt, 0, velf, 0)
+    # which voices play a channel: [array engchmask] holds, per channel, a bit per voice (this one: $1, its number
+    # in [clone -s 1]) for the channel it last played. process() sends a bend, breath or timbre straight to the one
+    # voice on its channel (inlet 2), and broadcasts only when there are several (or a master-channel bend)
+    vbit = "pow(2, $1 - 1)"
+    chg = v.obj("expr if($f1 != $f2, $f1, -1)", 1000, 150)
+    v.c(split, 0, chg, 0)
+    prevch = v.obj("f 0", 1100, 175)                                         # (all voices start on channel 0)
+    v.c(prevch, 0, chg, 1)
+    chm = v.obj("moses 0", 1000, 175)
+    v.c(chg, 0, chm, 0)
+    cht = v.obj("t f f", 1000, 200)
+    v.c(chm, 1, cht, 0)
+    v.c(cht, 0, prevch, 1)                                                   # (last: the new one is the old one)
+    # (expr: right to left, so each tabwrite gets its index before its value) new channel: bit set; old: cleared
+    reg = v.obj(f"expr engchmask[$f2] - (int(engchmask[$f2]) & int({vbit})); $f2; "
+                f"int(engchmask[$f1]) | int({vbit}); $f1", 1000, 250)
+    v.c(prevch, 0, reg, 1)
+    v.c(cht, 1, reg, 0)
+    two_old, two_new = v.obj("tabwrite engchmask", 1000, 300), v.obj("tabwrite engchmask", 1150, 300)
+    v.c(reg, 3, two_new, 1)
+    v.c(reg, 2, two_new, 0)
+    v.c(reg, 1, two_old, 1)
+    v.c(reg, 0, two_old, 0)
+    # at load every voice is on channel 0
+    lb0 = chain_(v, v.obj("loadbang", 1100, 100), [f"expr int(engchmask[0]) | int({vbit})", "tabwrite engchmask"],
+                 1100, 125)
+    i_route = chain_(v, v.obj("inlet", 600, 50), ["route 0 1 2"], 600, 75)   # routed: 0 bend, 1 breath, 2 timbre
     sel0 = v.obj("sel 0", 20, 150)
     vm = v.obj("moses 0", 20, 137)            # velocity < 0 = legato: the voice moves to the new key, no new attack
     v.c(velf, 0, vm, 0)
@@ -182,6 +209,7 @@ def build(out_dir):
     rb = v.obj("r eng-bend", 450, 50)
     bf = v.obj("expr ($f1 == $f2) || ($f1 == 17 * int($f2 / 17) + 1)", 450, 75)
     v.c(rb, 0, bf, 0)
+    v.c(i_route, 0, bf, 0)                       # (or routed to this voice alone)
     bs = v.obj("sel 1", 450, 100)
     v.c(bf, 0, bs, 0)
     chB = v.obj("f", 450, 125)
@@ -224,6 +252,7 @@ def build(out_dir):
     rbr = v.obj("r eng-breath", 450, 230)
     brx = v.obj("expr if(($f1 == $f4) && (($f2 < 0) || ($f2 == $f5)) && $f6, $f3, -1)", 450, 255)
     v.c(rbr, 0, brx, 0)
+    v.c(i_route, 1, brx, 0)                       # (or routed to this voice alone)
     brm = v.obj("moses 0", 450, 280)
     v.c(brx, 0, brm, 0)
     brmsg = v.msg("$1 15", 510, 305)
@@ -271,6 +300,7 @@ def build(out_dir):
     rtb = v.obj("r eng-timbre", 450, 350)
     tbx = v.obj("expr if(($f1 == $f3) && $f4, $f2, -1)", 450, 375)
     v.c(rtb, 0, tbx, 0)
+    v.c(i_route, 2, tbx, 0)                       # (or routed to this voice alone)
     tbm = v.obj("moses 0", 450, 400)
     v.c(tbx, 0, tbm, 0)
     tbmsg = v.msg("$1 20", 510, 425)

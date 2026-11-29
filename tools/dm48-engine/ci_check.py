@@ -263,6 +263,20 @@ check("mono legato glides up and back", 61 < mid(g["mono"], 37) < 65 and abs(mid
       and 61 < mid(g["mono"], 87) < 65 and abs(mid(g["mono"], 120) - 56.9) < 0.3,
       f"{mid(g['mono'], 37)} {mid(g['mono'], 60)} {mid(g['mono'], 87)} {mid(g['mono'], 120)}")
 
+# 11b. the arpeggiator: on, it plays the held chord's notes in turn; off again, notes pass straight through
+ev = [(300, "notesRaw 78 100"), (350, "notesRaw 78 0")]
+for ch, n in ((2, 60), (3, 64), (4, 67)):
+    ev += [(500, f"eng-in 0 {ch} {n} 90"), (3000, f"eng-in 0 {ch} {n} 0")]
+ev += [(500 + k * 20, f"eng-in 4 2 11 {int(30 + 97 * k / 124)}") for k in range(125)]
+ev += [(3300, "notesRaw 78 100"), (3350, "notesRaw 78 0"), (3600, "eng-in 0 2 62 100"), (3601, "eng-in 4 2 11 100"),
+       (4600, "eng-in 0 2 62 0"), (5200, "knob3 0.2")]
+log = run(P, ev, extra_prints=["eng-live"])
+_ons = [l.split()[3] for l in log.splitlines() if l.startswith("eng-live: 0") and not l.endswith(" 0")]
+x = audio(P).mean(1)
+_f = f0(x[int(3.8 * SR):int(4.4 * SR)])
+check("arpeggiator steps through the held chord; off, notes pass", {"60", "64", "67"} <= set(_ons[:-1]) and
+      len(_ons) >= 10 and abs(cents(_f, 293.66)) < 40, f"{len(_ons)} note-ons; after off {_f:.0f} Hz")
+
 # 12. CPU: messages reach only the engine that runs; nothing piles up over a long session
 # (a switched-off [vline~] queues every message it gets: Glint's strike, sent to every voice's switched-off Glint,
 # made each note cost more than the last)

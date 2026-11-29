@@ -317,10 +317,11 @@ def ui():
     la = u.obj("list append", 700, Y + 100)
     u.c(u.obj("r eng-mon", 700, Y), 0, la, 1)
     dirty = u.obj("f", 800, Y + 50)
-    u.c(msg_to(u, u.obj("r eng-mon", 800, Y), "1", 800, Y + 25), 0, dirty, 1)
+    u.c(msg_to(u, u.obj("r eng-mondirty", 800, Y), "1", 800, Y + 25), 0, dirty, 1)
     met = chain(u, u.obj("loadbang", 900, Y), ["metro 100"], 900, Y + 25)
     u.c(met, 0, dirty, 0)
-    dt = chain(u, dirty, ["sel 1", "t b b"], 800, Y + 75)
+    dt = chain(u, dirty, ["sel 1", "t b b b"], 800, Y + 75)
+    u.c(msg_to(u, dt, "bang", 1000, Y + 125, outlet=2), 0, u.obj("s eng-monfmt", 1000, Y + 150), 0)   # the text now
     u.c(msg_to(u, dt, "0", 900, Y + 125, outlet=1), 0, dirty, 1)
     u.c(dt, 0, la, 0)
     to(u, to(u, la, "list prepend 4", 700, Y + 125), "s $0-disp5", 700, Y + 150)
