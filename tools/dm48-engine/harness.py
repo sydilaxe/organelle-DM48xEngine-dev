@@ -13,9 +13,11 @@ def eng_knob(name):
 
 PRINTS = ["screenLine1", "screenLine2", "screenLine3", "screenLine4", "screenLine5", "led", "LOAD", "dmx-sent",
           "eng-loopstat", "midiOutGate", "eng-load", "snap"]
-def run(patchdir, events, wav="h.wav", extra_prints=(), extra=None, record=True, timeout=120):
+def run(patchdir, events, wav="h.wav", extra_prints=(), extra=None, record=True, timeout=120, dsp=True):
     """events: list of (time_ms, 'receiver args'). extra(c): adds objects to the test canvas (e.g. a clock).
-    record=False: no recording (long runs); the run passes when Pd exits cleanly."""
+    record=False: no recording (long runs); the run passes when Pd exits cleanly. dsp=False: audio off (to time
+    control-rate work alone; implies record=False)."""
+    record = record and dsp
     d = os.path.join(patchdir)
     # reset settings (auto-save writes into the patch folder during a run)
     from sec_ui import DEFAULT_LINE
@@ -30,7 +32,7 @@ def run(patchdir, events, wav="h.wav", extra_prints=(), extra=None, record=True,
     c = Canvas()
     lb = c.obj("loadbang", 20, 20)
     tb = c.obj("t b b b", 20, 45); c.c(lb, 0, tb, 0)
-    dsp = c.msg("; pd dsp 1", 200, 70); c.c(tb, 2, dsp, 0)
+    dspm = c.msg(f"; pd dsp {1 if dsp else 0}", 200, 70); c.c(tb, 2, dspm, 0)
     wm = c.msg(f"open {wav}, start", 300, 70); c.c(tb, 1, wm, 0)
     qm = c.msg("read h_events.txt, tempo 1 msec, bang", 20, 70); c.c(tb, 0, qm, 0)
     ws = c.obj("writesf~ 2" if record else "print nowav", 300, 150); c.c(wm, 0, ws, 0)

@@ -263,6 +263,40 @@ check("mono legato glides up and back", 61 < mid(g["mono"], 37) < 65 and abs(mid
       and 61 < mid(g["mono"], 87) < 65 and abs(mid(g["mono"], 120) - 56.9) < 0.3,
       f"{mid(g['mono'], 37)} {mid(g['mono'], 60)} {mid(g['mono'], 87)} {mid(g['mono'], 120)}")
 
+# 12. CPU: messages reach only the engine that runs; nothing piles up over a long session
+# (a switched-off [vline~] queues every message it gets: Glint's strike, sent to every voice's switched-off Glint,
+# made each note cost more than the last)
+import re as _re
+_lines = open(os.path.join(P, "ehost.pd")).read().split(";\n")
+_objs = [" ".join(l.split()[4:]) for l in _lines if l.startswith(("#X obj", "#X msg", "#X text"))]
+_eng = [i for i, o in enumerate(_objs) if o.startswith("\\$2 eng")]
+_into = [_objs[int(l.split()[2])] for l in _lines if l.startswith("#X connect") and int(l.split()[4]) in _eng]
+check("an engine hears its voice only through the selection gate (or its replay)",
+      len(_eng) == 1 and len(_into) >= 6 and all(o.startswith(("spigot", "route 0 1 2")) for o in _into),
+      ", ".join(sorted(set(_into))))
+# switched to while a bent note sounds: the new engine starts at the bent pitch (the replay)
+ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0"), (200, f"knob1 {HALO}"),
+      (600, "eng-in 0 2 57 100"), (601, "eng-in 4 2 11 100"), (900, f"eng-in 1 2 {8192 + 2048} 0")]
+_sw = [e for e in ("volt", "velvet", "lyra") if e in ENGINES]
+for k, e in enumerate(_sw):
+    ev.append((1500 + 1000 * k, f"knob1 {(ENGINES.index(e) + 0.5) / NE}"))
+ev += [(1500 + 1000 * len(_sw), "eng-in 0 2 57 0"), (2000 + 1000 * len(_sw), "knob1 0.1")]
+log = run(P, ev)
+x = audio(P).mean(1)
+_ref = f0(x[int(1.0 * SR):int(1.4 * SR)])                  # (the bent pitch, on Halo before the first switch)
+_dev = [cents(f0(x[int((1.6 + k) * SR):int((2.4 + k) * SR)]), _ref) for k in range(len(_sw))]
+check("an engine switched to under a bent note plays the bent pitch", _ref > 400 and all(abs(d) < 25 for d in _dev),
+      f"bent {_ref:.0f} Hz; " + ", ".join(f"{e} {d:+.0f} c" for e, d in zip(_sw, _dev)))
+import t_long
+_f = t_long.fast(P, 5)
+_a, _b, _ = t_long.trend(_f)
+check("nothing piles up: 50 notes a second for 5 minutes (audio off)", len(_f) >= 3 and _b < _a * 1.5,
+      f"CPU per minute {' '.join(f'{v:.0f}' for v in _f)} ms")
+_r, _e = t_long.measure(P, 26)
+_a, _b, _s = t_long.trend(_r)
+check("nothing piles up over a 26-minute session (everything playing)", len(_r) >= 20 and _b < _a * 1.25 and not _e,
+      f"first third {_a / 600:.2f} %, last third {_b / 600:.2f} % of one core here, trend {_s:+.1f} % per 10 min")
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed: {', '.join(failures)}")

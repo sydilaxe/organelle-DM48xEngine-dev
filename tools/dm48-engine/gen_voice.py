@@ -26,9 +26,9 @@ def build(out_dir):
     v.c(vm, 1, sel0, 0)
 
     # outputs to the engine (via sends that the dynamic slot listens to)
-    s_pitch = v.obj("s $0-pitch", 20, 840)
-    s_level = v.obj("s $0-level", 150, 840)
-    s_timb = v.obj("s $0-timbre", 280, 840)
+    # to the engines (gen_voice.history): a jump (ms 0: a new note's pitch, the timbre reset) goes in on its own
+    s_pitch, s_level, s_timb = (v.obj("t a", 20 + i * 130, 840) for i in range(3))
+    j_pitch, j_timb = v.obj("t a", 20, 815), v.obj("t a", 280, 815)
 
     # --- note on
     on_t = v.obj("t b f b", 80, 180)
@@ -39,7 +39,7 @@ def build(out_dir):
     v.c(on_t, 2, stopm, 0)
     tbr = v.msg("0.5 0", 250, 210)
     v.c(on_t, 2, tbr, 0)
-    v.c(tbr, 0, s_timb, 0)
+    v.c(tbr, 0, j_timb, 0)
     velc = v.obj("expr pow($f1 / 127, $f2)", 80, 240)
     v.c(on_t, 1, velc, 0)
     v.c(v.obj("r eng-curve", 220, 240), 0, velc, 1)
@@ -102,14 +102,18 @@ def build(out_dir):
     v.c(gpk, 0, gsel, 0)
     nog = v.msg("$2 0", 20, 440)
     v.c(gsel, 0, nog, 0)
-    v.c(nog, 0, s_pitch, 0)
+    v.c(nog, 0, j_pitch, 0)
     gmsg = v.obj("expr $f1; $f2; engglide", 120, 440)
     v.c(gsel, 1, gmsg, 0)
     gp2 = v.obj("pack 0 0 0", 120, 465)
     for k in (2, 1, 0):
         v.c(gmsg, k, gp2, k)
-    gm = v.msg("$1 0, $2 $3", 120, 490)
-    v.c(gp2, 0, gm, 0)
+    gmt = v.obj("t l l", 120, 490)                          # the jump to the source, then the glide
+    v.c(gp2, 0, gmt, 0)
+    v.c(v.msg("$1 0", 170, 515), 0, j_pitch, 0)
+    v.c(gmt, 1, len(v.items) - 1, 0)
+    gm = v.msg("$2 $3", 120, 515)
+    v.c(gmt, 0, gm, 0)
     v.c(gm, 0, s_pitch, 0)
     gtim = v.obj("timer", 300, 515)
     gleft = v.obj("expr max(5, $f2 - $f1)", 300, 540)
@@ -299,7 +303,109 @@ def build(out_dir):
     v.c(lp, 0, v.msg("; pd-$1-eng obj 10 10 ehost $1 $3 $2", 900, 550), 0)
     v.sub(Canvas("$0-eng", w=500, h=300), 700, 600)
     v.c(v.obj("catch~ $0-out", 20, 870), 0, v.obj("outlet~", 20, 895), 0)
+    history(v, ((s_pitch, j_pitch), (s_level, None), (s_timb, j_timb)))
     v.save(os.path.join(out_dir, "voice.pd"))
+
+
+def history(v, fronts):
+    """The voice's messages to its engines ('value ms' on pitch, level, timbre), and what an engine that opens
+    replays. They go to [s $0-pitch] / -level / -timbre, where only the engine that runs for the selection listens
+    (ehost: a spigot). Each input keeps its last jump (ms 0: they come in on their own) and the last two messages
+    after it, each tagged with the voice's epoch: [v $0-ep], counting the voice's engines' closings (an engine
+    notes the epoch when it closes, and the epoch moves on). An engine that opens sends '$0-replay closed-at
+    index' and gets back, on [s $0-rp] as 'index input value ms', those kept from a later epoch, in order: its
+    [line~]s end up where all the messages would have left them (a switched-off line~ holds the value of its last
+    jump and the target and time of its last message; Steel's breath attack compares a level with the one
+    before). The jump goes as 'value -1' (a line~ jumps on any time <= 0): no strike (Glint strikes on ms 0). The
+    voice never sends a level jump. Per message: a tag and two list stores."""
+    X0, Y0 = 1300, 20
+    v.comment("history: what an engine that opens replays (gen_voice.history)", X0, Y0)
+    ep = v.obj("f 0", X0, Y0 + 30)                           # the epoch: [r $0-close] reads it, then moves on
+    ept = v.obj("t f f", X0, Y0 + 80)
+    v.c(v.obj("r $0-close", X0, Y0 + 5), 0, ep, 0)
+    v.c(ep, 0, ept, 0)
+    epn = v.obj("+ 1", X0 + 60, Y0 + 55)
+    v.c(ept, 0, epn, 0)
+    v.c(epn, 0, ep, 1)
+    v.c(ept, 1, v.obj("v $0-ep", X0 + 100, Y0 + 80), 0)    # (the closing engine's: closed at this epoch)
+    rq = v.obj("r $0-replay", X0 + 600, Y0 + 30)            # 'closed-at index'
+    rqu = v.obj("unpack f f", X0 + 600, Y0 + 55)
+    v.c(rq, 0, rqu, 0)
+    rqt = v.obj("t b f", X0 + 600, Y0 + 80)                  # (the closed-at epoch stored first)
+    v.c(rqu, 0, rqt, 0)
+    out = v.obj("s $0-rp", X0 + 600, Y0 + 650)
+    for i, ((front, jfront), nm) in enumerate(zip(fronts, ("pitch", "level", "timbre"))):
+        x, y = X0 + i * 330, Y0 + 120
+        snd = v.obj(f"s $0-{nm}", x, y + 50)
+        kj, kp, kl = (v.obj("list", x + 100 + k * 70, y + 275) for k in range(3))
+        # a message: to the engine, then kept (kl's old contents move to kp, quietly through sh)
+        ft = v.obj("t a a", x, y)
+        v.c(front, 0, ft, 0)
+        v.c(ft, 0, snd, 0)
+        sq = v.obj("list prepend 0", x + 100, y + 25)
+        v.c(ft, 1, sq, 0)
+        v.c(epn, 0, sq, 1)
+        lt = v.obj("t a b", x + 100, y + 50)
+        v.c(sq, 0, lt, 0)
+        sh = v.obj("list", x + 160, y + 75)
+        v.c(lt, 1, sh, 0)
+        v.c(sh, 0, kp, 1)
+        v.c(lt, 0, kl, 1)
+        v.c(lt, 0, sh, 1)
+        if jfront is not None:
+            # a jump: to the engine, then kept; the two after it emptied
+            jt = v.obj("t a a", x, y + 125)
+            v.c(jfront, 0, jt, 0)
+            v.c(jt, 0, snd, 0)
+            jq = v.obj("list prepend 0", x + 100, y + 150)
+            v.c(jt, 1, jq, 0)
+            v.c(epn, 0, jq, 1)
+            jb = v.obj("t a b", x + 100, y + 175)
+            v.c(jq, 0, jb, 0)
+            em = v.msg("list", x + 160, y + 200)
+            v.c(jb, 1, em, 0)
+            for k in (kp, kl, sh):
+                v.c(em, 0, k, 1)
+            v.c(jb, 0, kj, 1)
+        # replay: each kept message (in order: jump, then the two after it) from a later epoch than closed-at
+        rt = v.obj("t b b b", x, y + 325)
+        v.c(rqt, 0, rt, 0)
+        for k, (kk, jump) in enumerate(((kj, True), (kp, False), (kl, False))):
+            xx = x + k * 100
+            v.c(rt, 2 - k, kk, 0)
+            rb = v.obj("route bang", xx, y + 350)
+            v.c(kk, 0, rb, 0)
+            sp = v.obj("list split 1", xx, y + 375)
+            v.c(rb, 1, sp, 0)
+            keep = v.obj("list", xx + 50, y + 425)
+            v.c(sp, 1, keep, 1)                               # (the message first, then its epoch)
+            after = v.obj(">", xx, y + 400)
+            v.c(sp, 0, after, 0)
+            v.c(rqt, 1, after, 1)
+            s1 = v.obj("sel 1", xx, y + 425)
+            v.c(after, 0, s1, 0)
+            v.c(s1, 0, keep, 0)
+            ap = v.obj("list append", xx + 50, y + 450)
+            v.c(keep, 0, ap, 0)
+            v.c(rqu, 1, ap, 1)
+            msg = v.msg(f"$3 {i} $1 -1" if jump else f"$3 {i} $1 $2", xx + 50, y + 475)
+            v.c(ap, 0, msg, 0)
+            v.c(msg, 0, out, 0)
+
+
+def chain_(c, src, texts, x, y, outlet=0):
+    prev, o = src, outlet
+    for i, t in enumerate(texts):
+        n = c.obj(t, x, y + i * 25)
+        c.c(prev, o, n, 0)
+        prev, o = n, 0
+    return prev
+
+
+def to_(c, src, text, x, y, outlet=0):
+    n = c.obj(text, x, y)
+    c.c(src, outlet, n, 0)
+    return n
 
 
 def build_ehost(out_dir):
@@ -307,10 +413,22 @@ def build_ehost(out_dir):
     h = Canvas(w=900, h=520)
     h.comment("One engine in one voice. Runs (switch~) only while it is the selected engine (eng-esel) and the voice "
               "sounds. Selected: waits 15 ms (the old engine fades out), then fades in over 15 ms.", 20, 5)
-    p, l, t = h.obj("r $1-pitch", 20, 40), h.obj("r $1-level", 120, 40), h.obj("r $1-timbre", 220, 40)
+    p, l, t = h.obj("r $1-pitch", 20, 25), h.obj("r $1-level", 120, 25), h.obj("r $1-timbre", 220, 25)
     eng = h.obj("$2 eng", 20, 90)
+    # The voice's messages reach the engine only while it runs for the selection (selected, or fading out): the
+    # other engines are switched off, a switched-off [vline~] queues every message it gets and never plays them
+    # out (the queue, and its cost, grows with every note), and every message costs control time in every engine.
+    # Closed, the engine notes the voice's message number; opening, it asks the voice for what came after (see
+    # gen_voice.history), so it ends up as if it had received everything.
+    gates = []
     for i, src in enumerate((p, l, t)):
-        h.c(src, 0, eng, i)
+        sp = h.obj("spigot", 20 + i * 100, 55)
+        h.c(src, 0, sp, 0)
+        h.c(sp, 0, eng, i)
+        gates.append(sp)
+    rpl = chain_(h, h.obj("r $1-rp", 320, 25), ["route $3", "route 0 1 2"], 320, 50)
+    for i in range(3):
+        h.c(rpl, i, eng, i)
     g = h.obj("*~", 20, 140)
     h.c(eng, 0, g, 0)
     gl = h.obj("line~", 120, 115)
@@ -327,6 +445,23 @@ def build_ehost(out_dir):
     h.c(s2, 0, ex, 1)
     h.c(a2, 0, ex, 0)
     h.c(ex, 0, h.obj("switch~", 400, 415), 0)
+    # the gates: open while selected or fading (recomputed with the switch~: rec's outlets fire right to left)
+    oe = h.obj("expr $f1 || $f2", 560, 390)
+    h.c(f2, 0, oe, 1)
+    h.c(s2, 0, oe, 0)
+    ot = chain_(h, oe, ["change -1", "t f f"], 560, 415)
+    for sp in gates:
+        h.c(ot, 1, sp, 1)
+    oc = h.obj("sel 1 0", 560, 465)
+    h.c(ot, 0, oc, 0)
+    closed = h.obj("f -1", 560, 515)                                     # (never closed: everything kept)
+    cl = h.obj("t b b", 640, 490)
+    h.c(oc, 1, cl, 0)
+    h.c(h.msg("bang", 700, 490), 0, h.obj("s $1-close", 700, 515), 0)
+    h.c(cl, 1, len(h.items) - 2, 0)                                      # closing: the epoch moves on ...
+    h.c(to_(h, cl, "v $1-ep", 640, 515), 0, closed, 1)                    # ... and this engine closed at it
+    h.c(oc, 0, closed, 0)                                                # opening: what came after it, replayed
+    h.c(to_(h, closed, "pack f $3", 560, 540), 0, h.obj("s $1-replay", 560, 565), 0)
     # voice on/off
     at = h.obj("t b f", 400, 65)
     h.c(h.obj("r $1-act", 400, 40), 0, at, 0)
