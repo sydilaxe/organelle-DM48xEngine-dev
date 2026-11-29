@@ -13,8 +13,9 @@ def eng_knob(name):
 
 PRINTS = ["screenLine1", "screenLine2", "screenLine3", "screenLine4", "screenLine5", "led", "LOAD", "dmx-sent",
           "eng-loopstat", "midiOutGate", "eng-load", "snap"]
-def run(patchdir, events, wav="h.wav", extra_prints=()):
-    """events: list of (time_ms, 'receiver args')"""
+def run(patchdir, events, wav="h.wav", extra_prints=(), extra=None, record=True, timeout=120):
+    """events: list of (time_ms, 'receiver args'). extra(c): adds objects to the test canvas (e.g. a clock).
+    record=False: no recording (long runs); the run passes when Pd exits cleanly."""
     d = os.path.join(patchdir)
     # reset settings (auto-save writes into the patch folder during a run)
     from sec_ui import DEFAULT_LINE
@@ -32,12 +33,15 @@ def run(patchdir, events, wav="h.wav", extra_prints=()):
     dsp = c.msg("; pd dsp 1", 200, 70); c.c(tb, 2, dsp, 0)
     wm = c.msg(f"open {wav}, start", 300, 70); c.c(tb, 1, wm, 0)
     qm = c.msg("read h_events.txt, tempo 1 msec, bang", 20, 70); c.c(tb, 0, qm, 0)
-    ws = c.obj("writesf~ 2", 300, 150); c.c(wm, 0, ws, 0)
+    ws = c.obj("writesf~ 2" if record else "print nowav", 300, 150); c.c(wm, 0, ws, 0)
     q = c.obj("qlist", 20, 150); c.c(qm, 0, q, 0)
     cl = c.obj("catch~ outL", 300, 100); cr = c.obj("catch~ outR", 400, 100)
-    c.c(cl, 0, ws, 0); c.c(cr, 0, ws, 1)
+    if record:
+        c.c(cl, 0, ws, 0); c.c(cr, 0, ws, 1)
     sr = c.obj("r stoprec", 500, 100); sm = c.msg("stop", 500, 125); c.c(sr, 0, sm, 0); c.c(sm, 0, ws, 0)
     c.obj("main", 20, 250)
+    if extra:
+        extra(c)
     for n in list(PRINTS) + list(extra_prints):
         r = c.obj("r " + n); p = c.obj("print " + n); c.c(r, 0, p, 0)
     c.save(os.path.join(d, "h_test.pd"))
@@ -47,9 +51,9 @@ def run(patchdir, events, wav="h.wav", extra_prints=()):
         if os.path.exists(os.path.join(d, wav)):
             os.remove(os.path.join(d, wav))          # so an old recording can't pass for this one
         res = subprocess.run(["pd", "-nosound", "-nomidi", "-batch", "-stderr", "-open", "h_test.pd"], cwd=d,
-                             capture_output=True, text=True, timeout=120)
+                             capture_output=True, text=True, timeout=timeout)
         try:
-            ok = res.returncode == 0 and b"data" in open(os.path.join(d, wav), "rb").read(4096)
+            ok = res.returncode == 0 and (not record or b"data" in open(os.path.join(d, wav), "rb").read(4096))
         except OSError:
             ok = False
         if ok or attempt == 2:

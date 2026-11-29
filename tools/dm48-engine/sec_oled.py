@@ -217,3 +217,47 @@ def send_wave(c, src, out, x, y):
     """engscy (128 y values) -> one /oled/gWaveform message (as the Organelle's own patches do)"""
     g = to(c, to(c, src, "array get engscy", x, y), "list prepend sendtyped /oled/gWaveform ib 3", x, y + 25)
     c.c(to(c, g, "list trim", x, y + 50), 0, out, 0)
+
+
+
+def cpu_meter():
+    """The CPU meter: Pd's own CPU time ([cputime]) over each second, as a share of one core (Pd's audio runs on
+    one), and the peak: the highest second of the last ten. Kept in [v engcpu] / [v engcpupk] (the screen throttle
+    reads engcpu). Shown on the ENGINE page, right of the engine's name on row 1, as 'c34 p51', redrawn once a
+    second only when it changed, and again after row 1 is redrawn (which clears the row)."""
+    c = Canvas("cpu-meter", w=900, h=700)
+    c.comment("cputime each second -> engcpu (%), engcpupk (max of the last 10 s) -> ENGINE page row 1", 20, 5)
+    met = to(c, msg_to(c, c.obj("loadbang", 20, 30), "1", 20, 55), "metro 1000", 20, 80)
+    tb = to(c, met, "t b b", 20, 105)
+    ct = c.obj("cputime", 20, 130)
+    c.c(tb, 1, ct, 1)                    # read the last second's CPU time ...
+    c.c(tb, 0, ct, 0)                    # ... then restart the count
+    pc = chain(c, ct, ["expr min(100, int($f1 / 10 + 0.5))", "t b f f"], 20, 155)
+    to(c, pc, "v engcpu", 250, 205, outlet=2)
+    # the last ten seconds in a ring [array engcpuh]; its max is the peak
+    ix = c.obj("f 0", 150, 205)
+    c.c(to(c, ix, "+ 1", 190, 230), 0, c.obj("mod 10", 190, 255), 0)
+    c.c(len(c.items) - 1, 0, ix, 1)
+    tw = c.obj("tabwrite engcpuh", 120, 280)
+    c.c(ix, 0, tw, 1)
+    pt = to(c, pc, "t f b", 120, 180, outlet=1)
+    c.c(pt, 1, ix, 0)                    # index first, then the value
+    c.c(pt, 0, tw, 0)
+    mx = chain(c, pc, ["array max engcpuh", "t f f"], 20, 305)
+    to(c, mx, "v engcpupk", 120, 355, outlet=1)
+    # draw: only on the ENGINE page (5) with the rows shown, and only when the text changed
+    txt = c.obj("expr engcpu * 1000 + engcpupk", 20, 400)
+    c.c(mx, 0, txt, 0)
+    ch = chain(c, txt, ["change -1"], 20, 425)
+    rr = chain(c, c.obj("r $0-row5", 300, 375), ["route 1", "t b", "delay 0", "t b b"], 300, 400)   # row 1 was redrawn
+    c.c(msg_to(c, rr, "set -1", 400, 475, outlet=1), 0, ch, 0)
+    c.c(rr, 0, txt, 0)
+    go = chain(c, ch, ["expr (engpage == 5) && (engview == 0)", "sel 1", "t b b"], 20, 450)
+    out = c.obj(OSC, 20, 650)
+    c.c(msg_to(c, go, "/oled/gFillArea 3 84 9 44 10 0", 200, 525, outlet=1), 0, out, 0)
+    dr = to(c, go, "expr engcpu; engcpupk", 20, 525)
+    pp = c.obj("pack 0 0", 20, 550)
+    c.c(dr, 1, pp, 1)
+    c.c(dr, 0, pp, 0)
+    c.c(msg_to(c, pp, "/oled/gPrintln 3 86 10 8 1 c$1 p$2", 20, 600), 0, out, 0)
+    return c
