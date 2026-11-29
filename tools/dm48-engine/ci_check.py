@@ -340,6 +340,51 @@ check("expr: only long-standing functions (the Organelle's Pd)", _used <= _KNOWN
 # a [vline~] outside an engine would get no input gate (ehost): a switched-off one queues every message it gets
 check("vline~ only inside engines (behind ehost's gate)", not _vline, ", ".join(sorted(set(_vline))) or "none")
 
+# 14. the screen: nothing sent while nothing changes; frames at most every 60 ms (120 while the CPU is above 70 %)
+# (the OLED's messages go out over OSC from the same Pd, and its program runs on the same core)
+def _flips(c):
+    """counts oscOut messages (printed on h-count) and prints the time between flips; h-busy N fakes the CPU meter"""
+    r = c.obj("r oscOut", 900, 700)
+    tb = c.obj("t b", 900, 720)
+    n, inc = c.obj("f 0", 900, 740), c.obj("+ 1", 950, 740)
+    c.c(r, 0, tb, 0)
+    c.c(tb, 0, n, 0)
+    c.c(n, 0, inc, 0)
+    c.c(inc, 0, n, 1)
+    cnt = c.obj("f", 1000, 760)
+    c.c(inc, 0, cnt, 1)
+    c.c(c.obj("r h-count", 1000, 700), 0, cnt, 0)
+    c.c(cnt, 0, c.obj("print NMSG", 1000, 790), 0)
+    rf = c.obj("route /oled/gFlip", 1100, 720)
+    c.c(r, 0, rf, 0)
+    tf = c.obj("t b b", 1100, 745)
+    c.c(rf, 0, tf, 0)
+    tm = c.obj("timer", 1100, 770)
+    c.c(tf, 1, tm, 1)                  # the time since the last flip ...
+    c.c(tf, 0, tm, 0)                  # ... then restart
+    c.c(tm, 0, c.obj("print FLIPDT", 1100, 800), 0)
+    c.c(c.obj("r h-busy", 1200, 700), 0, c.obj("v engcpu", 1200, 730), 0)
+
+
+def _screen(ev, secs):
+    """-> OLED messages a second from 5 s on (after start-up), and the times between flips"""
+    log = run(P, ev + [(5000, "h-count bang"), (secs * 1000, "h-count bang"), (secs * 1000 + 100, "knob3 0.2")],
+              extra=_flips, record=False, dsp=False)
+    n = [float(l.split()[-1]) for l in log.splitlines() if l.startswith("NMSG:")]
+    dts = [float(l.split()[-1]) for l in log.splitlines() if l.startswith("FLIPDT:")][1:]
+    return (n[-1] - n[0]) / (secs - 5) if len(n) == 2 else 999, dts
+
+
+_idle, _ = _screen([], 20)
+_br = [(1000, "eng-in 0 2 60 100")] + [(t, f"eng-in 4 2 11 {70 + int(40 * np.sin(t / 300))}") for t in range(1100, 10000, 10)]
+_play, _dt = _screen(_br, 10)
+_busy, _dtb = _screen(_br + [(t, "h-busy 85") for t in range(500, 10000, 20)], 10)
+_med = lambda v: sorted(v)[len(v) // 2] if v else 0
+check("screen: nothing sent while idle, frames 60 ms apart, 120 when the CPU is above 70 %",
+      _idle < 8 and _dt and min(_dt) >= 59 and _dtb and _med(_dtb) >= 119,
+      f"idle {_idle:.1f} messages/s; breathing {_play:.0f}/s, flips >= {min(_dt or [0]):.0f} ms apart; "
+      f"busy: median {_med(_dtb):.0f} ms")
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed: {', '.join(failures)}")
