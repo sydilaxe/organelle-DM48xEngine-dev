@@ -542,17 +542,54 @@ def freeze():
     return f
 
 
+def hoisted_parts(a, shared, x, y):
+    """each engine's voice-independent work (hoist.py), once: a subpatch fed by the shared signals' own sources,
+    on while that engine is selected (and 60 ms more: an engine fades out over 15 ms and runs 20 after it is
+    deselected), its results sent to the voices with s~ eng-h<index>-<k>"""
+    import hoist
+    for n, (idx, name, objs, conns, inputs, front) in enumerate(hoist.HOISTED):
+        h = Canvas(f"h-{name}", w=900, h=500)
+        h.comment(f"{name}: what all its voices computed alike, done once; runs while {name} runs", 20, 5)
+        ids = {}
+        order = sorted(inputs)                    # (inlets: left to right in this order)
+        for k, nm in enumerate(order):
+            ids[inputs[nm]] = h.obj("inlet~", 20 + k * 80, 30)
+        for l, t in enumerate(objs):
+            if t is not None:
+                ids[l] = h.obj(t, 20 + (l % 8) * 90, 80 + (l // 8) * 30)
+        for la, ao, lb, bi in conns:
+            h.c(ids[la], ao, ids[lb], bi)
+        for k, (l, o) in enumerate(front):
+            h.c(ids[l], o, h.obj(f"s~ eng-h{idx}-{k}", 20 + k * 120, 400), 0)
+        sw = h.obj("switch~", 700, 150)
+        sel = chain(h, h.obj("r eng-esel", 700, 30), [f"== {idx}", "change -1", "sel 1 0"], 700, 55)
+        off = to(h, sel, "delay 60", 760, 130, outlet=1)
+        h.c(msg_to(h, off, "0", 760, 155), 0, sw, 0)
+        on = to(h, sel, "t b b", 700, 130)
+        h.c(msg_to(h, on, "stop", 740, 155, outlet=1), 0, off, 0)
+        h.c(msg_to(h, on, "1", 700, 155), 0, sw, 0)
+        box = a.sub(h, x + n * 90, y)
+        for k, nm in enumerate(order):
+            a.c(shared[nm], 0, box, k)
+
+
 def audio():
     a = Canvas("audio-fx", w=1800, h=1400)
     a.comment("Engine params -> signals, vibrato, then master FX: ping-pong delay, reverb (with freeze), limiter", 20, 5)
+    shared = {}                                  # (the shared signals' sources, for the engines' hoisted parts)
     for k in range(1, 5):
-        to(a, smooth(a, f"eng-p{k}", 30, 20 + (k - 1) * 110, 30), f"s~ eng-p{k}~", 20 + (k - 1) * 110, 105)
+        shared[f"p{k}"] = smooth(a, f"eng-p{k}", 30, 20 + (k - 1) * 110, 30)
+        to(a, shared[f"p{k}"], f"s~ eng-p{k}~", 20 + (k - 1) * 110, 105)
     for i, nm in enumerate(("bamt", "body")):
-        to(a, smooth(a, f"eng-{nm}", 30, 480 + i * 110, 30), f"s~ eng-{nm}~", 480 + i * 110, 105)
+        shared[nm] = smooth(a, f"eng-{nm}", 30, 480 + i * 110, 30)
+        to(a, shared[nm], f"s~ eng-{nm}~", 480 + i * 110, 105)
     srs = chain(a, a.obj("loadbang", 720, 30), ["samplerate~", "/ 2.5", "sig~"], 720, 55)
+    shared["sawk"] = srs
     to(a, srs, "s~ eng-sawk", 720, 130)
     lfo = to(a, a.obj("r eng-vibrate", 850, 30), "osc~ 5.5", 850, 55)
-    to(a, mul(a, lfo, smooth(a, "eng-vibdepth", 50, 950, 30), 850, 130), "s~ eng-vib", 850, 155)
+    shared["vib"] = mul(a, lfo, smooth(a, "eng-vibdepth", 50, 950, 30), 850, 130)
+    to(a, shared["vib"], "s~ eng-vib", 850, 155)
+    hoisted_parts(a, shared, 20, 1450)
     # ---- dry
     lvl = smooth(a, "eng-level", 50, 200, 200, scale="* 1.4")
     dry0 = mul(a, to(a, a.obj("r~ eng-dry", 20, 200), "*~ 0.5", 20, 225), lvl, 20, 300)

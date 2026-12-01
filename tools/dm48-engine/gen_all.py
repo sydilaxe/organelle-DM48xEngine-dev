@@ -7,6 +7,8 @@ os.makedirs(OUT)
 gen_voice.build(OUT)
 gen_voice.build_ehost(OUT)
 gen_engines.build(OUT)
+import hoist                                   # each engine's voice-independent work, done once (see hoist.py)
+hoist.run(os.path.join(OUT, "engines"), gen_engines.engine_names())
 gen_main.build(OUT)
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "make_scales.py"),
                 os.path.join(OUT, "tunings")], check=True, capture_output=True)

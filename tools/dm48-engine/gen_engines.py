@@ -632,7 +632,7 @@ def more_engines():
 
 def engine_names():
     """every bundled engine, sorted as on the ENGINE knob"""
-    return sorted(list(ENGINES) + list(more_engines()))
+    return sorted(set(ENGINES) | set(more_engines()))      # (a set: build() adds more_engines() to ENGINES)
 
 
 def build(out_dir):
