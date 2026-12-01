@@ -334,6 +334,51 @@ _a, _b, _s = t_long.trend(_r)
 check("nothing piles up over a 26-minute session (everything playing)", len(_r) >= 20 and _b < _a * 1.25 and not _e,
       f"first third {_a / 600:.2f} %, last third {_b / 600:.2f} % of one core here, trend {_s:+.1f} % per 10 min")
 
+# 12b. a long MPE MIDI loop (take + overdub, bends and breath every 5 ms on 4 channels each: ~9 000 events) costs
+# what its events cost: no step that grows with the loop's length. [text get]/[text insert]/[text delete] count lines
+# from the top, so playing (two gets an event), a speed change or undo (a get or delete for every line) and
+# recording (an insert an event) grew with the square of its length: 5 s of CPU a minute to play a 12 600-event
+# loop on a PC, 0.25-0.35 s for a speed change, 0.67 s for an undo (x10-15 on the Organelle).
+def _timed(c):
+    for k, (rcv, msg) in enumerate((("h-speed", "eng-loop-speed"), ("h-undo", "eng-loop-undo"))):
+        r = c.obj(f"r {rcv}", 900 + 300 * k, 600)
+        t = c.obj("t b a b", 900 + 300 * k, 625)
+        c.c(r, 0, t, 0)
+        rt = c.obj("realtime", 900 + 300 * k, 700)
+        c.c(t, 2, rt, 0)
+        c.c(t, 1, c.obj(f"s {msg}", 950 + 300 * k, 650), 0)
+        c.c(t, 0, rt, 1)
+        c.c(rt, 0, c.obj(f"print T-{rcv}", 900 + 300 * k, 730), 0)
+    t_long.cpuclock(c)
+
+
+def _layer(t0, chans, dur=2900):
+    e = []
+    for v in chans:
+        e += [(t0 + 100 + v, f"eng-in 0 {v} {50 + 4 * v} 100"), (t0 + dur + v, f"eng-in 0 {v} {50 + 4 * v} 0")]
+    for t in range(t0 + 110, t0 + dur, 5):
+        for v in chans:
+            e += [(t, f"eng-in 1 {v} {8192 + int(800 * np.sin(t / 90 + v))} 0"),
+                  (t, f"eng-in 4 {v} 11 {60 + int(50 * np.sin(t / 130 + v))}")]
+    return e
+
+
+ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0"), (200, f"knob1 {HALO}"), (1000, "aux 1"), (1050, "aux 0")]
+ev += _layer(1000, (2, 3, 4, 5)) + [(4000, "aux 1"), (4050, "aux 0"), (4100, "aux 1"), (4150, "aux 0")]
+ev += _layer(4100, (6, 7, 8, 9)) + [(7400, "aux 1"), (7450, "aux 0")]
+ev += [(60000, "h-speed 0.9"), (61000, "h-speed -1"), (122000, "h-speed 1"), (123000, "h-undo bang"), (125000, "knob3 0.2")]
+log = run(P, ev, record=False, dsp=False, timeout=900, extra=_timed)
+_t = {}
+for l in log.splitlines():
+    if l.startswith("T-"):
+        _t.setdefault(l.split(":")[0][2:], []).append(float(l.split()[-1]))
+_rt = [float(l.split()[-1]) for l in log.splitlines() if l.startswith("RT:")][1:]   # (minute 1: forward, 2: reverse)
+check("a long MIDI loop: speed changes, undo and playback don't grow with its length",
+      _t.get("h-speed") and max(_t["h-speed"]) < 40 and _t.get("h-undo") and max(_t["h-undo"]) < 40 and len(_rt) >= 2
+      and _rt[0] < 1500 and _rt[1] < 1500,
+      f"speed change {max(_t.get('h-speed', [0])):.1f} ms, undo {max(_t.get('h-undo', [0])):.1f} ms, CPU a minute "
+      f"playing forward {_rt[0] if _rt else '?'} ms, reverse {_rt[1] if len(_rt) > 1 else '?'} ms")
+
 # 13. Pd 0.53 (the Organelle's) and vanilla core only - offline Pd is usually newer, so these are checked by hand
 import glob as _glob
 _files = _glob.glob(os.path.join(P, "*.pd")) + _glob.glob(os.path.join(P, "engines", "*.pd")) + \
