@@ -384,10 +384,20 @@ def fx_switch(c, recvs, cond, x, y, block=None):
     sw = c.obj("switch~" + (f" {block}" if block else ""), x, y + 250)
     sel = chain(c, e, ["change -1", "sel 1 0"], x, y + 100)
     off = to(c, sel, "delay 200", x + 100, y + 150, outlet=1)
-    c.c(msg_to(c, off, "0", x + 100, y + 175), 0, sw, 0)
-    on = to(c, sel, "t b b", x, y + 150)
-    c.c(msg_to(c, on, "stop", x + 50, y + 175, outlet=1), 0, off, 0)
+    running = c.obj("f 0", x + 200, y + 200)                     # is the switch~ on?
+    offt = to(c, off, "t b b", x + 100, y + 175)
+    c.c(msg_to(c, offt, "0", x + 160, y + 200, outlet=1), 0, running, 1)
+    c.c(msg_to(c, offt, "0", x + 100, y + 200), 0, sw, 0)
+    on = to(c, sel, "t b b b", x, y + 150)
+    c.c(msg_to(c, on, "stop", x + 50, y + 175, outlet=2), 0, off, 0)
+    # switched on from off: the delay lines still hold what they had when they were switched off (a tail, frozen),
+    # which would play again: empty them first ('clear' to every delwrite~ here). Not when it was still running.
+    # (returned: the caller connects it to its delwrite~s, once they exist)
+    c.c(on, 1, running, 0)
+    cm = msg_to(c, to(c, running, "sel 0", x + 200, y + 225), "clear", x + 200, y + 250)
+    c.c(msg_to(c, on, "1", x + 300, y + 200, outlet=0), 0, running, 1)
     c.c(msg_to(c, on, "1", x, y + 175), 0, sw, 0)
+    return cm
 
 
 def smooth(c, recv, ms, x, y, scale=None):
@@ -554,7 +564,7 @@ def audio():
     dsub = Canvas("delay", w=1200, h=700)
     dsub.comment("ping-pong delay: runs only while Delay mix or a throw is up", 20, 5)
     din = dsub.obj("inlet~", 20, 30)
-    fx_switch(dsub, ("eng-dmix", "eng-throw"), "(engfxdmix > 0.001) || (engfxthrow > 0.001)", 1000, 30)
+    dclear = fx_switch(dsub, ("eng-dmix", "eng-throw"), "(engfxdmix > 0.001) || (engfxthrow > 0.001)", 1000, 30)
     a_, dry_outer, a = a, dry, dsub
     dry = din
     dtm = smooth(a, "eng-dtime", 150, 400, 200)
@@ -589,6 +599,7 @@ def audio():
     for i, (kind, p_) in enumerate(list(a.items)):
         if kind == "obj" and p_[2].startswith("delwrite~"):
             a.c(cmd, 0, i, 0)
+            a.c(dclear, 0, i, 0)                                         # (and switching on from off)
     a, dry = a_, dry_outer
     dbox = a.sub(dsub, 300, 400)
     a.c(dry, 0, dbox, 0)
@@ -608,7 +619,7 @@ def audio():
     a_ = a
     a = rsub
     rin = a.obj("inlet~", 20, 700)
-    fx_switch(a, ("eng-rmix",), "engfxrmix > 0.001", 1600, 30)
+    rclear = fx_switch(a, ("eng-rmix",), "engfxrmix > 0.001", 1600, 30)
     # 8-line feedback delay network (after VerbRack): input diffusion -> 8 delays mixed by a Hadamard matrix,
     # each line damped by a low-pass. Size = decay time. Kept light for the Organelle (about half the objects of the
     # first version): 2 diffusers, 2 modulated lines, one damping filter a line, control-rate loop gains that
@@ -684,6 +695,7 @@ def audio():
     for i, (kind, p_) in enumerate(list(a.items)):
         if kind == "obj" and p_[2].startswith("delwrite~"):
             a.c(cm_, 0, i, 0)
+            a.c(rclear, 0, i, 0)                                         # (and switching on from off)
     a = a_
     apL, apR = (rbox, 0), (rbox, 1)
     rmix = smooth(a, "eng-rmix", 50, 1000, 700, scale="* 0.6")

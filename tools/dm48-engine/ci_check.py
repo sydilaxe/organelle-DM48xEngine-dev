@@ -325,9 +325,11 @@ _dev = [cents(f0(x[int((1.6 + k) * SR):int((2.4 + k) * SR)]), _ref) for k in ran
 check("an engine switched to under a bent note plays the bent pitch", _ref > 400 and all(abs(d) < 25 for d in _dev),
       f"bent {_ref:.0f} Hz; " + ", ".join(f"{e} {d:+.0f} c" for e, d in zip(_sw, _dev)))
 import t_long
-_f = t_long.fast(P, 5)
-_a, _b, _ = t_long.trend(_f)
-check("nothing piles up: 50 notes a second for 5 minutes (audio off)", len(_f) >= 3 and _b < _a * 1.5,
+_f = t_long.fast(P, 8)
+# (each half's quietest minute: this machine's load can add a minute or two of noise; a leak climbs throughout)
+_h = len(_f) // 2
+_a, _b = min(_f[:_h] or [0]), min(_f[-_h:] or [0])
+check("nothing piles up: 50 notes a second for 8 minutes (audio off)", len(_f) >= 6 and _b < _a * 1.5,
       f"CPU per minute {' '.join(f'{v:.0f}' for v in _f)} ms")
 _r, _e = t_long.measure(P, 26)
 _a, _b, _s = t_long.trend(_r)
