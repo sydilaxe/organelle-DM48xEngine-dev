@@ -491,6 +491,11 @@ _br = [(1000, "eng-in 0 2 60 100")] + [(t, f"eng-in 4 2 11 {70 + int(40 * np.sin
 _play, _dt = _screen(_br, 10)
 _busy, _dtb = _screen(_br + [(t, "h-busy 85") for t in range(500, 10000, 20)], 10)
 _med = lambda v: sorted(v)[len(v) // 2] if v else 0
+# a knob turned: its row is drawn at most once a frame, with its latest value (it was drawn at every move)
+_kn, _ = _screen([(500, "notesRaw 60 100"), (550, "notesRaw 60 0")] + [(5000 + 20 * k, f"knob1 {0.3 + 0.004 * k:.3f}")
+                                                                          for k in range(250)], 10)
+check("screen: a knob turned 50 moves a second is drawn at most once a frame", _kn < 150,
+      f"{_kn:.0f} OLED messages a second (every move drawn: ~260)")
 check("screen: nothing sent while idle, frames 60 ms apart, 120 when the CPU is above 70 %",
       _idle < 8 and _dt and min(_dt) >= 59 and _dtb and _med(_dtb) >= 119,
       f"idle {_idle:.1f} messages/s; breathing {_play:.0f}/s, flips >= {min(_dt or [0]):.0f} ms apart; "

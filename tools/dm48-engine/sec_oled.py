@@ -121,7 +121,41 @@ def rows():
     rg = r.obj("spigot 1", 20, 42)                 # closed while the scope / loop view is shown
     r.c(rg0, 0, rg, 0)
     r.c(r.obj("r $0-rowson", 120, 30), 0, rg, 1)
-    t = to(r, rg, "t a a", 20, 55)
+    # Throttled, as the strip is: each row keeps its latest message (and a dirty flag); the first change in a quiet
+    # moment is drawn at the end of that same moment (so a page, which sends all its rows at once, appears at
+    # once), changes within the next 60 ms (120 while the CPU is above 70 %) together when it ends, each row with
+    # its latest value. A knob turned sent every move to the screen: ~260 OLED messages a second, 16 shown.
+    ti = to(r, rg, "t b a", 20, 55)
+    rt = to(r, ti, "route 1 2 3 4 5", 700, 30, outlet=1)
+    t = r.obj("t a a", 20, 70)
+    for n in range(1, 6):
+        x = 700 + (n - 1) * 90
+        kn, dn = r.obj("list", x, 105), r.obj("f 0", x + 50, 105)
+        st = to(r, rt, "t b a", x, 55, outlet=n - 1)
+        r.c(st, 1, kn, 1)
+        r.c(msg_to(r, st, "1", x + 50, 80), 0, dn, 1)
+        dr = chain(r, r.obj("r $0-rowdraw", x, 130), ["t b"], x, 130)
+        r.c(dr, 0, dn, 0)
+        go = chain(r, dn, ["sel 1", "t b b"], x + 50, 155)
+        r.c(msg_to(r, go, "0", x + 80, 180, outlet=1), 0, dn, 1)
+        r.c(go, 0, kn, 0)
+        r.c(to(r, kn, f"list prepend {n}", x, 205), 0, t, 0)
+    req = chain(r, ti, ["expr engrowbusy", "sel 0 1"], 300, 55)
+    now = to(r, req, "t b b", 300, 105)
+    to(r, msg_to(r, now, "1", 350, 130, outlet=1), "v engrowbusy", 350, 155)
+    to(r, msg_to(r, req, "1", 420, 105, outlet=1), "v engrowpend", 420, 130)
+    win = r.obj("delay 60", 300, 230)
+    def draw_then_window(src, x, y, outlet=0):
+        dt = to(r, src, "t b b", x, y + 25, outlet=outlet)
+        to(r, dt, "s $0-rowdraw", x + 60, y + 50, outlet=1)
+        r.c(to(r, dt, f"expr if(engcpu > {BUSY}, {TICK_BUSY}, {TICK})", x, y + 50), 0, win, 0)
+    d0 = to(r, now, "delay 0", 300, 130)
+    draw_then_window(d0, 300, 130)
+    wend = chain(r, win, ["expr engrowpend", "sel 1 0"], 300, 255)
+    wp = to(r, wend, "t b b", 300, 305)
+    to(r, msg_to(r, wp, "0", 360, 330, outlet=1), "v engrowpend", 360, 355)
+    draw_then_window(wp, 300, 330)
+    to(r, msg_to(r, wend, "0", 450, 305, outlet=1), "v engrowbusy", 450, 330)
     import os
     if os.environ.get("DBG"):
         to(r, rg, "print GDRAW", 200, 30)
