@@ -309,23 +309,21 @@ def route_voices(c, src, cl, kind, name, x, y, master=False):
     No voice on the channel: nothing. Several (one channel for all notes), or a layer's master channel (its bend
     moves every voice of the layer): broadcast to [r name] as before. Each voice still tests what it gets."""
     t = to(c, src, "t a a", x, y)
-    ch = to(c, t, "list split 1", x + 100, y + 25, outlet=1)
     M = "engchmask[$f1]"
     one = f"if(int({M}) & (int({M}) - 1), 0, int(log({M}) / log(2) + 1.5))"
     dest = f"if({M} == 0, -1, {one})"
     if master:
         dest = f"if($f1 == 17 * int($f1 / 17) + 1, 0, {dest})"
-    d = chain(c, ch, [f"expr {dest}", "t f f f"], x + 100, y + 50)
-    to_one, to_all = c.obj("spigot", x, y + 125), c.obj("spigot", x + 60, y + 125)
-    c.c(to(c, d, "> 0", x + 100, y + 100, outlet=2), 0, to_one, 1)
-    c.c(to(c, d, "== 0", x + 140, y + 100, outlet=1), 0, to_all, 1)
-    pre = c.obj("list prepend", x, y + 150)
-    c.c(msg_to(c, d, f"$1 {kind}", x + 180, y + 100, outlet=0), 0, pre, 1)
-    c.c(t, 0, to_one, 0)
-    c.c(t, 0, to_all, 0)
-    c.c(to_one, 0, pre, 0)
-    c.c(pre, 0, cl, 1)
-    to(c, to_all, f"s {name}", x + 60, y + 175)
+    # (the [expr] takes the channel, the message's first number) -> 'dest kind' in front of the message, then
+    # [route]: -1 nobody, 0 everyone, else that voice (the clone takes 'voice ...')
+    d = to(c, t, f"expr {dest}", x + 100, y + 25, outlet=1)
+    pre = c.obj("list prepend", x, y + 75)
+    c.c(msg_to(c, d, f"$1 {kind}", x + 100, y + 50), 0, pre, 1)
+    c.c(t, 0, pre, 0)
+    rt = to(c, pre, "route -1 0", x, y + 100)
+    c.c(rt, 2, cl, 1)
+    to(c, to(c, rt, "list split 1", x + 60, y + 125, outlet=1), f"s {name}", x + 60, y + 150, outlet=1)
+    return t
 
 
 def process():
@@ -434,28 +432,20 @@ def process():
     pr.c(bt, 0, bf, 0)
     route_voices(pr, bf, cl, 0, "eng-bend", 400, 350, master=True)
     # ---- breath: pressure, poly pressure, CC 2/7/11 -> "ch note v127"
-    brin = pr.obj("s $0-brin", 650, 280)
-    pr.c(msg_to(pr, rt, "$1 -1 $2", 650, 170, outlet=2), 0, brin, 0)
-    pr.c(msg_to(pr, rt, "$1 $3 $2", 750, 170, outlet=3), 0, brin, 0)
+    # (the breath curve is applied in the voice, which reads the value anyway: see gen_voice)
+    brt = route_voices(pr, msg_to(pr, rt, "$1 -1 $2", 650, 170, outlet=2), cl, 1, "eng-breath", 650, 410)
+    pr.c(msg_to(pr, rt, "$1 $3 $2", 750, 170, outlet=3), 0, brt, 0)
     ccr = chain(pr, msg_to(pr, rt, "$2 $1 $3", 850, 170, outlet=4), ["route 2 7 11 74 1 120 123"], 850, 195)
     ccb = pr.msg("$1 -1 $2", 850, 230)
     for o in (0, 1, 2):
         pr.c(ccr, o, ccb, 0)
-    pr.c(ccb, 0, brin, 0)
-    tbx = to(pr, ccr, "expr $f1; $f2 / 127", 960, 230, outlet=3)
-    tpk = pr.obj("pack 0 0", 960, 255)
-    pr.c(tbx, 1, tpk, 1)
-    pr.c(tbx, 0, tpk, 0)
-    route_voices(pr, tpk, cl, 2, "eng-timbre", 960, 280)
+    pr.c(ccb, 0, brt, 0)
+    # (CC 74 'ch value': scaled to 0..1 in the voice)
+    route_voices(pr, (ccr, 3), cl, 2, "eng-timbre", 960, 280)
     to(pr, to(pr, ccr, "expr $f2 / 211.67", 1090, 230, outlet=4), "s eng-vibdepth", 1090, 255)
     ano = msg_to(pr, ccr, "stop", 1220, 230, outlet=5)
     pr.c(ccr, 6, ano, 0)
     to(pr, ano, "s eng-allnotesoff", 1220, 255)
-    bx3 = chain(pr, pr.obj("r $0-brin", 650, 330), ["expr $f1; $f2; pow($f3 / 127, engcurve)"], 650, 355)
-    bpk = pr.obj("pack 0 0 0", 650, 385)
-    for k in (2, 1, 0):
-        pr.c(bx3, k, bpk, k)
-    route_voices(pr, bpk, cl, 1, "eng-breath", 650, 410)
     return pr
 
 

@@ -74,10 +74,10 @@ def looper():
     lp.c(bwt, 1, bwr, 1)                     # index first
     lp.c(bwt, 0, bwv, 0)                     # then the value
     lp.c(bwv, 0, bwr, 0)
-    rg = to(lp, rrt, "t a b", 20, 100)
+    # recording or overdubbing: a gate opened and closed where the state is written (below), not a test per message
     rsp = lp.obj("spigot", 20, 150)
-    lp.c(to(lp, rg, "expr (englstate == 1) || (englstate == 3)", 100, 125, outlet=1), 0, rsp, 1)
-    lp.c(rg, 0, rsp, 0)
+    lp.c(lp.obj("r $0-lrecgate", 100, 125), 0, rsp, 1)
+    lp.c(rrt, 0, rsp, 0)
     rst = to(lp, rsp, "t a b b", 20, 175)
     to(lp, rst, "s $0-cur", 150, 200, outlet=2)
     stamp = to(lp, rst, "expr englcur; if(englstate == 1, 1, engldub)", 100, 225, outlet=1)
@@ -356,4 +356,13 @@ def looper():
     lp.c(msg_to(lp, rt, "stop", 350, 1750, outlet=2), 0, hold, 0)
     lp.c(msg_to(lp, rt, "0", 400, 1750, outlet=1), 0, pressed, 1)
     to(lp, rt, "s eng-loop-tap", 250, 1775)
+    # the loop state's writers ([v englstate] fed a number, with nothing after it) -> [s $0-lsw]: stored, and the
+    # recording gate set from it at the same moment
+    outs = {a for a, _, _, _ in lp.conns}
+    for i, (kind, p) in enumerate(lp.items):
+        if kind == "obj" and p[2] == "v englstate" and i not in outs:
+            lp.items[i] = ("obj", (p[0], p[1], "s $0-lsw"))
+    lsw = chain(lp, lp.obj("r $0-lsw", 2200, 1100), ["t f f"], 2200, 1125)
+    to(lp, lsw, "v englstate", 2300, 1150, outlet=1)
+    to(lp, to(lp, lsw, "expr ($f1 == 1) || ($f1 == 3)", 2200, 1150), "s $0-lrecgate", 2200, 1175)
     return lp

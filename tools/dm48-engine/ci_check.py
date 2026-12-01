@@ -277,6 +277,27 @@ _f = f0(x[int(3.8 * SR):int(4.4 * SR)])
 check("arpeggiator steps through the held chord; off, notes pass", {"60", "64", "67"} <= set(_ons[:-1]) and
       len(_ons) >= 10 and abs(cents(_f, 293.66)) < 40, f"{len(_ons)} note-ons; after off {_f:.0f} Hz")
 
+# 11c. each voice's bit in [array engchmask] is on the channel it last played, and nowhere else (bends, breath and
+# timbre go straight to the one voice on their channel: a stale bit would send them to a voice that left it)
+_mask = os.path.join(os.path.abspath(P), "h_mask.txt")
+
+
+def _dump(c):
+    c.c(c.obj("r h-dump", 900, 600), 0, c.msg("; engchmask write h_mask.txt", 900, 630), 0)   # (beside main.pd)
+
+
+ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0")]
+_plays = [(2, 50), (3, 52), (4, 55), (5, 57), (2, 59), (6, 60), (7, 62), (8, 64), (9, 65), (10, 67), (3, 69)]
+for k, (ch, n) in enumerate(_plays):
+    ev += [(500 + 120 * k, f"eng-in 0 {ch} {n} 100"), (600 + 120 * k, f"eng-in 0 {ch} {n} 0")]
+log = run(P, ev + [(3000, "h-dump bang"), (3200, "knob1 0.1")], extra=_dump)
+_vals = [int(float(w)) for w in open(_mask).read().split()]
+_bits = sum(bin(v).count("1") for v in _vals)
+# (8 voices, round-robin: the last 8 notes' channels)
+_want = sorted({ch for ch, _ in _plays[-8:]})
+check("each voice is on one channel in the routing masks", _bits == 8 and sorted(ch for ch, v in enumerate(_vals) if v) == _want,
+      f"{_bits} bits on channels {[ch for ch, v in enumerate(_vals) if v]}")
+
 # 12. CPU: messages reach only the engine that runs; nothing piles up over a long session
 # (a switched-off [vline~] queues every message it gets: Glint's strike, sent to every voice's switched-off Glint,
 # made each note cost more than the last)
@@ -285,9 +306,11 @@ _lines = open(os.path.join(P, "ehost.pd")).read().split(";\n")
 _objs = [" ".join(l.split()[4:]) for l in _lines if l.startswith(("#X obj", "#X msg", "#X text"))]
 _eng = [i for i, o in enumerate(_objs) if o.startswith("\\$2 eng")]
 _into = [_objs[int(l.split()[2])] for l in _lines if l.startswith("#X connect") and int(l.split()[4]) in _eng]
-check("an engine hears its voice only through the selection gate (or its replay)",
-      len(_eng) == 1 and len(_into) >= 6 and all(o.startswith(("spigot", "route 0 1 2")) for o in _into),
-      ", ".join(sorted(set(_into))))
+# (its own name, which the voice sends to only while it is the selected engine; the fade spigot, open while it
+# fades out; or the replay - never a name every engine of the voice hears)
+_ok = ("r \\$1-pitch-\\$3", "r \\$1-level-\\$3", "r \\$1-timbre-\\$3", "spigot", "route 0 1 2")
+check("an engine hears its voice only while it runs (its own name, its fade gate, or its replay)",
+      len(_eng) == 1 and len(_into) >= 7 and all(o.startswith(_ok) for o in _into), ", ".join(sorted(set(_into))))
 # switched to while a bent note sounds: the new engine starts at the bent pitch (the replay)
 ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0"), (200, f"knob1 {HALO}"),
       (600, "eng-in 0 2 57 100"), (601, "eng-in 4 2 11 100"), (900, f"eng-in 1 2 {8192 + 2048} 0")]
