@@ -298,6 +298,33 @@ _want = sorted({ch for ch, _ in _plays[-8:]})
 check("each voice is on one channel in the routing masks", _bits == 8 and sorted(ch for ch, v in enumerate(_vals) if v) == _want,
       f"{_bits} bits on channels {[ch for ch, v in enumerate(_vals) if v]}")
 
+# 11d. an effect switched off at mix 0 doesn't keep its tail: turned up again over silence, it is silent
+# (a switched-off delay line keeps what it held: the reverb played its old tail -12 dB, the delay its old echoes)
+for _k, _fx in ((4, "reverb"), (3, "delay")):
+    _o = 3 if _k == 4 else 4
+    ev = [(100, "notesRaw 64 100"), (150, "notesRaw 64 0"), (200, f"knob{_k} 0"), (220, f"knob{_k} 0.6"), (250, "eng-dfb 0.85"),
+          (300, "eng-rsize 0.9"), (400, "notesRaw 60 100"), (450, "notesRaw 60 0"), (500, "notesRaw 64 100"), (550, "notesRaw 64 0"),
+          (600, f"knob{_o} 1"), (620, f"knob{_o} 0"), (1000, "eng-in 0 2 57 100"), (1001, "eng-in 4 2 11 120"),
+          (1400, "eng-in 0 2 57 0"), (1600, f"knob{_k} 0"), (5000, f"knob{_k} 0.6"), (6000, "knob1 0.1")]
+    log = run(P, ev)
+    x = audio(P).mean(1)
+    check(f"{_fx} switched off at mix 0 keeps no old tail", rms(x, 1.45, 1.6) > 0.02 and rms(x, 5.05, 5.6) < 0.001,
+          f"tail {rms(x, 1.45, 1.6):.4f}, mix up again over silence {rms(x, 5.05, 5.6):.5f}")
+# the loop's pitch shifter: its delay lines are written outside its switched part (else, switched on again, its first
+# window plays the loop as it was when it was last switched off - another loop, after a clear)
+_lines = open(os.path.join(P, "main.pd")).read().split(";\n")
+_inps, _bad = False, []
+for _l in _lines:
+    if _l.startswith("#N canvas") and _l.split()[-2] == "pitch-shift":
+        _inps = True
+    elif _l.startswith("#X restore") and _l.split()[-1] == "pitch-shift":
+        _inps = False
+    elif _inps and "delwrite~ \\$0-aps" in _l:
+        _bad.append(_l)
+_have = any("delwrite~ \\$0-aps" in _l for _l in _lines)
+check("the loop pitch shifter's delay lines are written while it is switched off", _have and not _bad,
+      "inside the switched part" if _bad else ("found outside" if _have else "not found"))
+
 # 12. CPU: messages reach only the engine that runs; nothing piles up over a long session
 # (a switched-off [vline~] queues every message it gets: Glint's strike, sent to every voice's switched-off Glint,
 # made each note cost more than the last)
