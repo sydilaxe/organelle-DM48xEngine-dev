@@ -93,14 +93,24 @@ def oled():
     o.c(msg_to(o, chain(o, alp, ["expr max(1, int(48 * engaph))"], 550, 610), "/oled/gFillArea 3 46 7 $1 1 1", 550, 640),
         0, o.out, 0)
     # 3: arp dot at 97
-    ar = region(o, fr, 3, "engarpon", "96 0 5 8", 700, 230)
-    o.c(msg_to(o, chain(o, ar, ["v engarpon", "sel 1"], 700, 305), "/oled/gFillArea 3 97 2 3 4 1", 700, 355), 0, o.out, 0)
+    ar = region(o, fr, 3, "if(engcpushow, -1, engarpon)", "96 0 5 8", 700, 230)
+    o.c(msg_to(o, chain(o, ar, ["expr engarpon && (engcpushow == 0)", "sel 1"], 700, 305), "/oled/gFillArea 3 97 2 3 4 1",
+               700, 355), 0, o.out, 0)
     # 2: breath meter 102..127
-    br = region(o, fr, 2, "max(1, int(25 * engarpbr / 127))", "101 0 27 8", 900, 230)
-    bt = to(o, br, "t b b", 900, 305)
-    o.c(msg_to(o, bt, "/oled/gBox 3 102 1 26 6 1", 1000, 330, outlet=1), 0, o.out, 0)
-    o.c(msg_to(o, chain(o, bt, ["expr max(1, int(25 * engarpbr / 127))"], 900, 330), "/oled/gFillArea 3 102 2 $1 4 1",
-               900, 380), 0, o.out, 0)
+    # (or, while the CPU meter shows - hold low A, turn a knob - "now peak": Pd's CPU time over the last 100 ms
+    # and the highest of the last 3 s, % of one core)
+    br = region(o, fr, 2, "if(engcpushow, 100000 + engcpuf * 1000 + engcpufpk, max(1, int(25 * engarpbr / 127)))",
+                "101 0 27 8", 900, 230)
+    bsel = chain(o, br, ["expr engcpushow", "sel 0 1"], 900, 305)
+    bt = to(o, bsel, "t b b", 900, 330)
+    o.c(msg_to(o, bt, "/oled/gBox 3 102 1 26 6 1", 1000, 355, outlet=1), 0, o.out, 0)
+    o.c(msg_to(o, chain(o, bt, ["expr max(1, int(25 * engarpbr / 127))"], 900, 355), "/oled/gFillArea 3 102 2 $1 4 1",
+               900, 405), 0, o.out, 0)
+    cpx = to(o, bsel, "expr min(99, engcpuf); min(99, engcpufpk)", 1100, 330, outlet=1)
+    cpp = o.obj("pack 0 0", 1100, 355)
+    o.c(cpx, 1, cpp, 1)
+    o.c(cpx, 0, cpp, 0)
+    o.c(msg_to(o, cpp, "/oled/gPrintln 3 97 0 8 1 $1 $2", 1100, 380), 0, o.out, 0)
     # 1: (spare)  0: show it, if anything was drawn since the last frame
     fl = chain(o, fr, ["v engodirty", "sel 1", "t b b"], 200, 650, outlet=0)
     o.c(msg_to(o, fl, "0", 300, 675, outlet=1), 0, o.obj("v engodirty", 300, 700), 0)
@@ -336,4 +346,22 @@ def cpu_meter():
     c.c(dr, 1, pp, 1)
     c.c(dr, 0, pp, 0)
     c.c(msg_to(c, pp, "/oled/gPrintln 3 86 10 8 1 c$1 p$2", 20, 600), 0, out, 0)
+    # the fast one, for the strip: every 100 ms (a short spike isn't averaged away over a second), and the highest
+    # 100 ms of the last 3 s (a ring of 30 in [array engcpufh])
+    fm = to(c, msg_to(c, c.obj("loadbang", 500, 30), "1", 500, 55), "metro 100", 500, 80)
+    ft = to(c, fm, "t b b", 500, 105)
+    fct = c.obj("cputime", 500, 130)
+    c.c(ft, 1, fct, 1)
+    c.c(ft, 0, fct, 0)
+    fpc = chain(c, fct, ["expr min(100, int($f1 + 0.5))", "t b f f"], 500, 155)   # (ms of CPU in 100 ms = %)
+    to(c, fpc, "v engcpuf", 700, 205, outlet=2)
+    fix = c.obj("f 0", 620, 205)
+    c.c(to(c, fix, "+ 1", 660, 230), 0, c.obj("mod 30", 660, 255), 0)
+    c.c(len(c.items) - 1, 0, fix, 1)
+    ftw = c.obj("tabwrite engcpufh", 600, 280)
+    c.c(fix, 0, ftw, 1)
+    fpt = to(c, fpc, "t f b", 600, 180, outlet=1)
+    c.c(fpt, 1, fix, 0)
+    c.c(fpt, 0, ftw, 0)
+    to(c, chain(c, fpc, ["array max engcpufh", "t f f"], 500, 305), "v engcpufpk", 600, 355, outlet=1)
     return c

@@ -219,7 +219,8 @@ def combos():
     """Hold a key and turn a knob: [r $0-combo] 'knob value' while [v engheld] holds the key's note."""
     cb = Canvas("combos", w=1200, h=500)
     cb.comment("Hold + turn any knob. B: loop speed (centre normal, left reverse faster, right forward faster)", 20, 5)
-    cb.comment("C: reverb size  C#: throw feedback  E: reverb amount  F: tempo 40-200 BPM  F#: the ARP page knobs", 20, 22)
+    cb.comment("C: reverb size  C#: throw feedback  E: reverb amount  F: tempo 40-200 BPM  F#: the ARP page knobs  "
+               "low A: CPU meter on the strip (right on, left off)", 20, 22)
     cu = chain(cb, cb.obj("r $0-combo", 20, 50), ["unpack 0 0"], 20, 75)
     vals = [cb.obj("f", 20 + i * 220, 200) for i in range(9)]
     for v_ in vals:
@@ -250,6 +251,12 @@ def combos():
     rm = to(cb, vals[3], "t f f", 680, 225)
     to(cb, rm, "s $0-rmix", 740, 250, outlet=1)
     to(cb, msg_to(cb, to(cb, rm, "expr int($f1 * 100)", 680, 250), "list Reverb $1", 680, 275), "s $0-toast", 680, 300)
+    # low A (the ENGINE page's key): the CPU meter on the strip, on (knob right of centre) or off
+    cm = chain(cb, vals[6], ["> 0.5", "change -1", "t f f"], 900, 400)
+    to(cb, cm, "v engcpushow", 1000, 425, outlet=1)
+    cms = to(cb, cm, "sel 1 0", 900, 425)
+    to(cb, msg_to(cb, cms, "list CPU meter on: now peak %", 900, 450), "s $0-toast", 900, 475)
+    to(cb, msg_to(cb, cms, "list CPU meter off", 1050, 450, outlet=1), "s $0-toast", 1050, 475)
     # F#: arp - the ARP page's knobs (rate, pattern, octaves, gate); shows the ARP page
     ak = chain(cb, vals[5], ["expr engcombok; $f1", ], 1100, 225)
     akp = cb.obj("pack 0 0", 1100, 250)
