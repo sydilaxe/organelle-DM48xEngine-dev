@@ -18,6 +18,60 @@ CUR = ("expr if(engllen > 0, if(englspd > 0, (englanc + englspd * englpos) - eng
        "floor((engllen - englanc - englspd * englpos) / engllen))), englpos)")
 
 
+def appender(lp, x, y):
+    """'time layer kind ch a b' -> appended to englp with [text define]'s addline: [text insert englp 1e+06] found
+    the end by counting every line (each event recorded cost more the longer the loop). A line's closing ';' is
+    made once with [list tosymbol] (59 = ';'), as a message box can't hold one as a symbol."""
+    semi = lp.obj("list append", x + 120, y + 25)
+    lp.c(to(lp, msg_to(lp, lp.obj("loadbang", x + 220, y - 25), "59", x + 220, y), "list tosymbol", x + 220, y + 25),
+         0, semi, 1)
+    t = lp.obj("t a b", x, y)
+    lp.c(t, 0, semi, 0)
+    chain(lp, semi, ["list prepend addline", "list trim", "s englp"], x + 120, y + 50)
+    lp.c(msg_to(lp, t, "1", x + 60, y + 25, outlet=1), 0, lp.obj("s $0-ldirty", x + 60, y + 50), 0)
+    return t
+
+
+def fetcher(lp, text, posv, index, x, y):
+    """index i -> [text sequence text] -> the line (outlet 0). The sequence steps from one line to the next for the
+    cost of that line alone; it seeks ('line n', which counts lines from the top: [text get]'s cost, every time)
+    only when the line wanted isn't the next one. [v posv]: the line its next step gives (-1: unknown, seek).
+    index: the line number in text, from the player's i ($f1)."""
+    f = Canvas(f"fetch-{text}", w=600, h=300)
+    i = to(f, f.obj("inlet", 20, 20), f"expr {index}", 20, 45)
+    t = to(f, i, "t b f f", 20, 70)
+    seq = f.obj(f"text sequence {text}", 20, 200)
+    seek = chain(f, t, [f"expr if($f1 != {posv}, $f1, -1)", "moses 0"], 150, 95, outlet=2)
+    f.c(msg_to(f, seek, "line $1", 150, 145, outlet=1), 0, seq, 0)
+    to(f, to(f, t, "+ 1", 100, 120, outlet=1), f"v {posv}", 100, 145)
+    f.c(msg_to(f, t, "step", 20, 170), 0, seq, 0)
+    f.c(seq, 0, f.obj("outlet", 20, 250), 0)
+    return lp.sub(f, x, y)
+
+
+def loop_prep(lp, x, y):
+    """[s $0-lprep] (each cycle start and resync): sort the loop only if something was added since the last sort
+    (it was sorted every cycle: milliseconds on a PC for a long MPE loop, a dropout's worth on the Organelle);
+    the fetchers seek again; playing in reverse, the reversed copy englpr is made again if the loop changed."""
+    dirty = lp.obj("r $0-ldirty", x + 300, y)                          # (something added: both)
+    lp.c(msg_to(lp, dirty, "1", x + 300, y + 25), 0, lp.obj("v engldirty", x + 300, y + 50), 0)
+    rdm = msg_to(lp, lp.obj("r $0-lrdirty", x + 400, y), "1", x + 400, y + 25)   # (lines removed: the copy only)
+    lp.c(rdm, 0, lp.obj("v englrdirty", x + 400, y + 50), 0)
+    lp.c(dirty, 0, rdm, 0)
+    pt = chain(lp, lp.obj("r $0-lprep", x, y), ["t b b b"], x, y + 25)
+    srt = chain(lp, pt, ["v engldirty", "sel 1"], x, y + 50, outlet=2)
+    st = to(lp, srt, "t b b", x, y + 100)
+    msg_to(lp, st, "; englp sort", x, y + 125)
+    setv(lp, st, "engldirty", 0, x + 100, y + 125, outlet=1)
+    for k, nm in enumerate(("englspos", "englsposr")):
+        setv(lp, pt, nm, -1, x + 200 + 70 * k, y + 50, outlet=1)
+    rv = chain(lp, pt, ["expr (englspd < 0) && englrdirty", "sel 1"], x + 100, y + 175, outlet=0)
+    rt = to(lp, rv, "t b b", x + 100, y + 225)
+    lp.c(chain(lp, rt, ["text tolist englp"], x + 100, y + 250, outlet=1), 0, lp.obj("text fromlist englpr", x + 100, y + 300), 0)
+    msg_to(lp, rt, "; englpr sort -r", x + 250, y + 275, outlet=0)
+    setv(lp, rt, "englrdirty", 0, x + 250, y + 300, outlet=0)
+
+
 def looper():
     lp = Canvas("looper", w=2000, h=1800)
     lp.comment("Loop text 'englp': time layer kind ch a b. Playback channel = 17 * layer + ch. "
@@ -74,10 +128,10 @@ def looper():
     lp.c(bwt, 1, bwr, 1)                     # index first
     lp.c(bwt, 0, bwv, 0)                     # then the value
     lp.c(bwv, 0, bwr, 0)
-    rg = to(lp, rrt, "t a b", 20, 100)
+    # recording or overdubbing: a gate opened and closed where the state is written (below), not a test per message
     rsp = lp.obj("spigot", 20, 150)
-    lp.c(to(lp, rg, "expr (englstate == 1) || (englstate == 3)", 100, 125, outlet=1), 0, rsp, 1)
-    lp.c(rg, 0, rsp, 0)
+    lp.c(lp.obj("r $0-lrecgate", 100, 125), 0, rsp, 1)
+    lp.c(rrt, 0, rsp, 0)
     rst = to(lp, rsp, "t a b b", 20, 175)
     to(lp, rst, "s $0-cur", 150, 200, outlet=2)
     stamp = to(lp, rst, "expr englcur; if(englstate == 1, 1, engldub)", 100, 225, outlet=1)
@@ -87,8 +141,8 @@ def looper():
     lpre = lp.obj("list prepend", 20, 280)
     lp.c(spk, 0, lpre, 1)
     lp.c(rst, 0, lpre, 0)
-    tins = lp.obj("text insert englp 1e+06", 20, 330)
-    lp.c(to(lp, lpre, "list trim", 20, 305), 0, tins, 0)
+    tins = appender(lp, 20, 330)
+    lp.c(lpre, 0, tins, 0)
 
     # ---- bends at the start of a take / overdub: [s $0-bsnap] layer
     # A bend sent before recording started (the DM48X sends one only when it changes) would be missing from the
@@ -105,7 +159,7 @@ def looper():
     lp.c(bsx, 2, bsp, 2)
     lp.c(bsx, 1, bsp, 1)
     lp.c(to(lp, bsx, "moses 0", 750, 405), 1, bsp, 0)
-    lp.c(msg_to(lp, bsp, "0 $2 1 $1 $3 0", 750, 455), 0, lp.obj("text insert englp 1e+06", 750, 480), 0)
+    lp.c(msg_to(lp, bsp, "0 $2 1 $1 $3 0", 750, 455), 0, tins, 0)
 
     # ---- close held live notes: [s $0-close] "pos layer"
     clu = chain(lp, lp.obj("r $0-close", 20, 400), ["unpack 0 0"], 20, 425)
@@ -155,7 +209,7 @@ def looper():
     # ---- player
     # cycle start: sort, count, start index (0 forward / n-1 reverse), anchor at 0 or length
     cyt = chain(lp, lp.obj("r $0-cycle", 850, 400), ["t b b b b b"], 850, 425)
-    msg_to(lp, cyt, "; englp sort", 1000, 450, outlet=4)
+    to(lp, cyt, "s $0-lprep", 1000, 450, outlet=4)
     to(lp, to(lp, cyt, "text size englp", 900, 475, outlet=3), "v englnum", 900, 500)
     to(lp, to(lp, cyt, "expr if(englspd > 0, 0, englnum - 1)", 1000, 500, outlet=2), "v engli", 1000, 525)
     to(lp, to(lp, cyt, "expr if(englspd > 0, 0, engllen)", 1150, 500, outlet=1), "v englanc", 1150, 525)
@@ -167,20 +221,27 @@ def looper():
     # forward
     fm = chain(lp, fwd, ["expr engli < englnum", "sel 1 0"], 850, 700)
     pdl = lp.obj("delay", 850, 850)
-    fw = chain(lp, fm, ["v engli", "text get englp 0 1", "expr max(0, ($f1 - englcur) / englspd)"], 850, 750)
+    lcur = lp.obj("list", 950, 950)                  # the line about to fire
+    ffe = fetcher(lp, "englp", "englspos", "$f1", 850, 735)
+    lp.c(chain(lp, fm, ["v engli"], 850, 725), 0, ffe, 0)
+    fw = to(lp, ffe, "expr max(0, ($f1 - englcur) / englspd)", 850, 760)
+    lp.c(ffe, 0, lcur, 1)
     lp.c(fw, 0, pdl, 0)
     wdl = lp.obj("delay", 1150, 850)
     lp.c(to(lp, fm, "expr max(1, (engllen - englcur) / englspd)", 1150, 750, outlet=1), 0, wdl, 0)
     # reverse
     rm = chain(lp, fwd, ["expr engli >= 0", "sel 1 0"], 1350, 700, outlet=1)
-    rw = chain(lp, rm, ["v engli", "text get englp 0 1", "expr max(0, (englcur - $f1) / abs(englspd))"], 1350, 750)
+    rfe = fetcher(lp, "englpr", "englsposr", "englnum - 1 - $f1", 1350, 735)
+    lp.c(chain(lp, rm, ["v engli"], 1350, 725), 0, rfe, 0)
+    rw = to(lp, rfe, "expr max(0, (englcur - $f1) / abs(englspd))", 1350, 760)
+    lp.c(rfe, 0, lcur, 1)
     lp.c(rw, 0, pdl, 0)
     lp.c(to(lp, rm, "expr max(1, englcur / abs(englspd))", 1550, 750, outlet=1), 0, wdl, 0)
     # fire: emit event i (in reverse, note-on <-> note-off), then i +/- 1
     ft = to(lp, pdl, "t b b", 850, 875)
-    fx = chain(lp, ft, ["v engli", "text get englp",
-                        "expr $f3; 17 * $f2 + $f4; $f5; if(($f3 == 0) && (englspd < 0), if($f6 > 0, 0, 90), $f6)"],
-               950, 900, outlet=1)
+    fx = chain(lp, lcur, ["expr $f3; 17 * $f2 + $f4; $f5; if(($f3 == 0) && (englspd < 0), if($f6 > 0, 0, 90), $f6)"],
+               950, 900)
+    lp.c(ft, 1, lcur, 0)
     fpk = lp.obj("pack 0 0 0 0", 950, 975)
     for k in (3, 2, 1, 0):
         lp.c(fx, k, fpk, k)
@@ -198,37 +259,35 @@ def looper():
     # ---- resync: after a speed change or undo, continue from "now" ([s $0-resync])
     ry = chain(lp, lp.obj("r $0-resync", 1350, 1000), ["t b b b b b b"], 1350, 1025)
     to(lp, ry, "s $0-pstop", 1550, 1050, outlet=5)
-    msg_to(lp, ry, "; englp sort", 1550, 1075, outlet=4)
+    to(lp, ry, "s $0-lprep", 1550, 1075, outlet=4)
     to(lp, to(lp, ry, "text size englp", 1450, 1100, outlet=3), "v englnum", 1450, 1125)
     to(lp, ry, "s $0-cur", 1550, 1125, outlet=3)
-    # count the events before the current position
-    cnt = lp.obj("f", 1350, 1300)
-    z0 = msg_to(lp, ry, "0", 1400, 1150, outlet=2)
-    lp.c(z0, 0, cnt, 1)
-    ic = lp.obj("f", 1500, 1200)
-    lp.c(msg_to(lp, ry, "0", 1500, 1150, outlet=2), 0, ic, 1)
-    un2 = to(lp, to(lp, ry, "v englnum", 1600, 1150, outlet=1), "until", 1600, 1175)
-    lp.c(un2, 0, ic, 0)
-    lp.c(to(lp, ic, "+ 1", 1550, 1225), 0, ic, 1)
-    bs = chain(lp, ic, ["text get englp 0 1", "expr $f1 < englcur", "sel 1"], 1500, 1250)
-    lp.c(bs, 0, cnt, 0)
-    lp.c(to(lp, cnt, "+ 1", 1400, 1325), 0, cnt, 1)
-    # index: forward = count, reverse = count - 1 ([f] holds count - 0 after the scan: read it)
+    # the events before the current position: a binary search over the sorted times (about 14 reads; reading
+    # every line to count them took 0.27 s on a PC for a 12 600-event MPE loop, seconds on the Organelle)
+    setv(lp, ry, "englbl", 0, 1400, 1150, outlet=2)
+    to(lp, to(lp, ry, "v englnum", 1450, 1150, outlet=2), "v englbh", 1450, 1175)
+    bsu = to(lp, msg_to(lp, ry, "24", 1600, 1150, outlet=2), "until", 1600, 1175)
+    bm = chain(lp, bsu, ["expr if(englbl < englbh, int((englbl + englbh) / 2), -1)", "moses 0"], 1600, 1200)
+    bmt = to(lp, bm, "t f f", 1650, 1250, outlet=1)
+    to(lp, bmt, "v englbm", 1700, 1275, outlet=1)
+    bx = chain(lp, bmt, ["text get englp 0 1",
+                         "expr if($f1 < englcur, englbm + 1, englbl); if($f1 < englcur, englbh, englbm)"], 1650, 1300)
+    to(lp, bx, "v englbh", 1750, 1350, outlet=1)
+    to(lp, bx, "v englbl", 1650, 1350)
+    # index: forward = count, reverse = count - 1
     rd = to(lp, ry, "t b b", 1350, 1375)
-    cv = lp.obj("f", 1350, 1425)
-    lp.c(to(lp, cnt, "+ 1", 1250, 1325), 0, cv, 1)
-    lp.c(z0, 0, cv, 1)
-    lp.c(rd, 1, cv, 0)
-    to(lp, to(lp, cv, "expr if(englspd > 0, $f1, $f1 - 1)", 1350, 1450), "v engli", 1350, 1475)
+    to(lp, to(lp, rd, "expr if(englspd > 0, englbl, englbl - 1)", 1350, 1450, outlet=1), "v engli", 1350, 1475)
     to(lp, chain(lp, rd, ["expr (englstate == 2) || (englstate == 3)", "sel 1"], 1500, 1400), "s $0-pstep", 1500, 1450)
 
     stat = lp.obj("s $0-lstat", 20, 1750)
+    loop_prep(lp, 2300, 400)
 
     # ---- tap: advance state
     tsel = chain(lp, lp.obj("r eng-loop-tap", 20, 1050), ["v englstate", "sel 0 1 2 3 4"], 20, 1075)
     # EMPTY -> REC (speed back to 1, anchor 0)
     t0 = to(lp, tsel, "t b b b b", 20, 1130)
-    msg_to(lp, t0, "; englp clear", 20, 1160, outlet=3)
+    msg_to(lp, t0, "; englp clear; englpr clear", 20, 1160, outlet=3)
+    to(lp, msg_to(lp, t0, "bang", 120, 1160, outlet=3), "s $0-ldirty", 120, 1185)
     setv(lp, t0, "engltop", 1, 130, 1160, outlet=3)
     setv(lp, t0, "engldub", 1, 180, 1160, outlet=3)
     setv(lp, t0, "engllen", 0, 230, 1160, outlet=3)
@@ -282,7 +341,8 @@ def looper():
     ct = chain(lp, lp.obj("r eng-loop-clear", 20, 1300), ["t b b b b b"], 20, 1325)
     to(lp, ct, "s $0-pstop", 120, 1350, outlet=4)
     to(lp, msg_to(lp, ct, f"17 {NCH - 1}", 20, 1350, outlet=3), "s $0-loopoff", 20, 1375)
-    msg_to(lp, ct, "; englp clear", 20, 1400, outlet=2)
+    msg_to(lp, ct, "; englp clear; englpr clear", 20, 1400, outlet=2)
+    to(lp, msg_to(lp, ct, "bang", 120, 1400, outlet=2), "s $0-ldirty", 120, 1425)
     from gen_voice import BEND
     msg_to(lp, ct, f"; {BEND} 17" + " 0" * (NCH - 17), 120, 1400, outlet=2)
     setv(lp, ct, "englstate", 0, 20, 1425, outlet=1)
@@ -312,19 +372,27 @@ def looper():
     lp.c(uo, 1, uop, 1)
     lp.c(uo, 0, uop, 0)
     to(lp, uop, "s $0-loopoff", 850, 1460)
-    uut = chain(lp, ut, ["text size englp", "t f f"], 700, 1410, outlet=3)
-    uc = lp.obj("f", 700, 1485)
-    lp.c(uut, 1, uc, 1)
-    lp.c(to(lp, uut, "until", 700, 1460), 0, uc, 0)
-    ud = to(lp, uc, "- 1", 740, 1485)
-    lp.c(ud, 0, uc, 1)
-    ul = to(lp, ud, "t f f", 700, 1510)
-    usp = lp.obj("spigot", 700, 1585)
-    lp.c(chain(lp, ul, ["text get englp 1 1", "expr $f1 == engltop"], 800, 1535, outlet=1), 0, usp, 1)
+    # remove the top layer's lines: one pass over the loop with [text sequence] (each line for its own cost), the
+    # other lines appended to englpu, which then becomes the loop (same lines, same order). Deleting the lines one
+    # by one counted from the top for each: half a second on a PC for a long MPE loop.
+    ust = to(lp, ut, "t b b b b", 700, 1410, outlet=3)
+    msg_to(lp, ust, "; englpu clear", 850, 1435, outlet=3)
+    useq = lp.obj("text sequence englp", 700, 1560)
+    lp.c(msg_to(lp, ust, "line 0", 760, 1435, outlet=2), 0, useq, 0)
+    uun = chain(lp, ust, ["text size englp", "until"], 700, 1460, outlet=1)
+    lp.c(msg_to(lp, uun, "step", 700, 1510), 0, useq, 0)
+    ul = to(lp, useq, "t a a", 700, 1585)
+    usp = lp.obj("spigot", 700, 1635)
+    lp.c(to(lp, ul, "expr $f2 != engltop", 800, 1610, outlet=1), 0, usp, 1)
     lp.c(ul, 0, usp, 0)
-    to(lp, usp, "text delete englp", 700, 1610)
+    usemi = lp.obj("list append", 700, 1660)
+    lp.c(to(lp, msg_to(lp, lp.obj("loadbang", 850, 1610), "59", 850, 1635), "list tosymbol", 850, 1660), 0, usemi, 1)
+    lp.c(usp, 0, usemi, 0)
+    chain(lp, usemi, ["list prepend addline", "list trim", "s englpu"], 700, 1685)
+    lp.c(chain(lp, ust, ["text tolist englpu"], 600, 1460, outlet=0), 0, lp.obj("text fromlist englp", 600, 1510), 0)
     to(lp, to(lp, ut, "expr engltop - 1", 1000, 1410, outlet=2), "v engltop", 1000, 1435)
     to(lp, to(lp, ut, "expr if(englstate == 3, 2, englstate)", 1000, 1460, outlet=2), "v englstate", 1000, 1485)
+    to(lp, msg_to(lp, ut, "bang", 1100, 1510, outlet=1), "s $0-lrdirty", 1100, 1535)
     to(lp, ut, "s $0-resync", 1000, 1510, outlet=1)
     lp.c(ut, 0, stat, 0)
 
@@ -356,4 +424,13 @@ def looper():
     lp.c(msg_to(lp, rt, "stop", 350, 1750, outlet=2), 0, hold, 0)
     lp.c(msg_to(lp, rt, "0", 400, 1750, outlet=1), 0, pressed, 1)
     to(lp, rt, "s eng-loop-tap", 250, 1775)
+    # the loop state's writers ([v englstate] fed a number, with nothing after it) -> [s $0-lsw]: stored, and the
+    # recording gate set from it at the same moment
+    outs = {a for a, _, _, _ in lp.conns}
+    for i, (kind, p) in enumerate(lp.items):
+        if kind == "obj" and p[2] == "v englstate" and i not in outs:
+            lp.items[i] = ("obj", (p[0], p[1], "s $0-lsw"))
+    lsw = chain(lp, lp.obj("r $0-lsw", 2200, 1100), ["t f f"], 2200, 1125)
+    to(lp, lsw, "v englstate", 2300, 1150, outlet=1)
+    to(lp, to(lp, lsw, "expr ($f1 == 1) || ($f1 == 3)", 2200, 1150), "s $0-lrecgate", 2200, 1175)
     return lp

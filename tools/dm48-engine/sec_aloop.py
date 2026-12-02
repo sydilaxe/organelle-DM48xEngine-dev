@@ -32,7 +32,7 @@ def arrays():
 
 
 VALUES = ("engastate engalen engalenms engaspd engapitch engalvl engafb engapost engasr engamaxms engaw engak "
-          "engatail engasync engacnt engaph engview engatop engarecn engapk engawA engawB engazp engazl").split()
+          "engatail engasync engacnt engaph engview engatop engarecn engapk engawA engawB engazp engazl engawon engaclk engabusy").split()
 
 
 def mul2(c, a, b, x, y):
@@ -160,14 +160,18 @@ def dsp():
         wnd = chain(ps, w, ["-~ 0.5", "*~ 0.5", "cos~"], 20 + dx + 120, 250)
         taps.append((d, wnd))
     for side, x in (("L", 20), ("R", 600)):
-        src = ps.obj(f"r~ $0-apin{side}", x, 140)
-        to(ps, src, f"delwrite~ $0-aps{side} 400", x, 165)
         outs = []
         for (d, wnd), dx in zip(taps, (0, 250)):
             rd = to(ps, d, f"vd~ $0-aps{side}", x + dx, 330)
             outs.append(mul2(ps, rd, wnd, x + dx, 360))
         to(ps, add2(ps, outs[0], outs[1], x, 390), f"throw~ $0-apout{side}", x, 415)
     a.sub(ps, 1300, 300)
+    # its delay lines are written all the time the looper runs (outside the switched part, after it: read, then
+    # written, as before): switched on again, the taps read the loop as it is now. Written only while the shifter
+    # ran, they kept the loop as it was when it was switched off, and the first window played that (an old blip:
+    # an earlier loop's sound, even after a clear).
+    for side, x in (("L", 1300), ("R", 1450)):
+        to(a, a.obj(f"r~ $0-apin{side}", x, 330), f"delwrite~ $0-aps{side} 400", x, 355)
     byp = smooth_msg(a, "$0-apson", 40, 1600, 330)
     shifted = []
     for side, src, x in (("L", sumL, 20), ("R", sumR, 650)):
@@ -188,20 +192,44 @@ def dsp():
     # writer: newest layer = input x gate + what is already there x k (k = 0 during the first pass)
     gate = smooth_msg(a, "$0-agatesig", 8, 1100, 800)
     ksig = chain(a, a.obj("r $0-aksig", 1250, 800), ["sig~"], 1250, 825)
-    for side, src, x in (("L", inL, 20), ("R", inR, 500)):
+    # The writer runs (switch~) only while it writes: on at 'start', off at 'stop' ([s $0-awcmd]). A switch~ turned
+    # on with the 'start' begins at the same next block as the always-on writer did, so it writes the same samples.
+    w = Canvas("writer", w=1000, h=400)
+    w.comment("Writes the newest layer; runs only between 'start' and 'stop'", 20, 5)
+    wsw = w.obj("switch~", 800, 100)
+    wcmd = chain(w, w.obj("r $0-awcmd", 800, 30), ["route start stop"], 800, 55)
+    won, woff = msg_to(w, wcmd, "1", 800, 80, outlet=0), msg_to(w, wcmd, "0", 860, 80, outlet=1)
+    for m_ in (won, woff):
+        w.c(m_, 0, wsw, 0)
+        w.c(m_, 0, w.obj("s $0-awon", 900, 125), 0)
+    wins = [w.obj("inlet~", 20 + k * 120, 30) for k in range(5)]          # inL, inR, gate, k, write index
+    for side, wsrc, x in (("L", wins[0], 20), ("R", wins[1], 400)):
         # the layer's old sample at exactly the write position (rounded, no interpolation: an interpolating read
         # would blend in the neighbour the writer has just overwritten)
-        rd = to(a, to(a, widx2, "+~ 0.5", x + 200, 860), f"tabread~ enga{side}0", x + 200, 880)
-        a.c(a.obj(f"r $0-awset{side}", x + 200, 855), 0, rd, 0)
-        wr = add2(a, mul2(a, src, gate, x, 900), mul2(a, rd, ksig, x + 100, 900), x, 920)   # in * gate + old * k
-        tw = a.obj(f"tabwrite~ enga{side}0", x, 950)
-        a.c(wr, 0, tw, 0)
-        a.c(a.obj(f"r $0-awset{side}", x + 120, 925), 0, tw, 0)
-        a.c(a.obj("r $0-awcmd", x + 250, 925), 0, tw, 0)
+        rd = to(w, to(w, wins[4], "+~ 0.5", x + 200, 160), f"tabread~ enga{side}0", x + 200, 180)
+        w.c(w.obj(f"r $0-awset{side}", x + 200, 155), 0, rd, 0)
+        wr = add2(w, mul2(w, wsrc, wins[2], x, 200), mul2(w, rd, wins[3], x + 100, 200), x, 220)   # in * gate + old * k
+        tw = w.obj(f"tabwrite~ enga{side}0", x, 250)
+        w.c(wr, 0, tw, 0)
+        w.c(w.obj(f"r $0-awset{side}", x + 120, 225), 0, tw, 0)
+        w.c(w.obj("r $0-awcmd", x + 250, 225), 0, tw, 0)
+    wb = a.sub(w, 20, 950)
+    for k, sig in enumerate((inL, inR, gate, ksig, widx2)):
+        a.c(sig, 0, wb, k)
     # input level for the waveform overview
     lv = chain(a, add2(a, inL, inR, 1100, 1000), ["env~ 2048 1024"], 1100, 1030)
     to(a, lv, "v engapk", 1100, 1080)
     return a
+
+
+def wakes(a, x, y):
+    """every message to one of the looper's smoothed signals -> [s $0-awake] its ramp's length (see 'stopped')"""
+    wk = a.obj("s $0-awake", x, y + 150)
+    for k, (rcv, ms) in enumerate((("eng-apost", 30), ("$0-apsrate", 30), ("$0-apswin", 60), ("$0-apson", 140),
+                                   ("$0-alvlsig", 50), ("$0-agatesig", 8))):
+        a.c(msg_to(a, a.obj(f"r {rcv}", x + k * 90, y), str(ms), x + k * 90, y + 25), 0, wk, 0)
+    for j in range(NL):                                              # layer gains: 'gain ms'
+        a.c(chain(a, a.obj(f"r $0-ag{j}", x + j * 60, y + 75), ["unpack 0 0"], x + j * 60, y + 100), 1, wk, 0)
 
 
 def control():
@@ -515,6 +543,7 @@ def control():
     to(a, st, "s $0-adubend", 1200, 1650, outlet=4)
     # STOP -> PLAY from the start
     s5 = to(a, st, "t b b b", 1400, 1650, outlet=5)
+    send(a, s5, "1", "$0-adsp", 1600, 1675, outlet=2)          # (switched off while stopped: on again first)
     setv(a, s5, "engastate", 3, 1400, 1675, outlet=2)
     to(a, s5, "s $0-aplay", 1500, 1675, outlet=1)
     a.c(s5, 0, stat, 0)
@@ -625,9 +654,42 @@ def control():
     to(a, dd, "s $0-adubend", 250, 2725, outlet=1)
     a.c(dd, 0, sp, 0)
     send(a, sp, "0", "$0-alvlsig", 20, 2750, outlet=3)
+    wakes(a, 1000, 2750)
     to(a, sp, "s $0-awstop", 100, 2775, outlet=2)
     setv(a, sp, "engastate", 5, 180, 2750, outlet=1)
     a.c(sp, 0, stat, 0)
+    # stopped, the looper's signals are switched off once the level has faded (50 ms) and the writer is done (a
+    # layer whose overdub just ended is written to the end of its pass first): nothing sounds or records then.
+    # Played again (from the start: the playhead is reset), they are switched on first.
+    # A smoothed signal changed while stopped (an undo's or decay's gain fade, pitch, level, Pre/Post ...) switches
+    # them on again until its ramp is done (+ 60 ms), so every ramp runs when it would have.
+    sdl = a.obj("delay", 250, 2825)
+    clk = a.obj("timer", 600, 2800)                                  # ms since load
+    a.c(a.obj("loadbang", 600, 2775), 0, clk, 0)
+    wake = chain(a, a.obj("r $0-awake", 700, 2750), ["t f b"], 700, 2775)     # 'ms' of a ramp that starts now
+    a.c(wake, 1, clk, 1)
+    a.c(clk, 0, a.obj("v engaclk", 600, 2825), 0)
+    busy = to(a, wake, "expr max(engabusy, engaclk + $f1 + 60); (engastate == 5); max(engabusy, engaclk + $f1 + 60) - engaclk",
+              700, 2850)
+    to(a, busy, "v engabusy", 700, 2875, outlet=0)
+    wk = to(a, busy, "sel 1", 800, 2875, outlet=1)
+    wkt = to(a, wk, "t b b", 800, 2900)
+    send(a, wkt, "1", "$0-adsp", 900, 2925, outlet=1)                # stopped: on, and the check after the ramp
+    wms = a.obj("f", 800, 2925)
+    a.c(busy, 2, wms, 1)
+    a.c(wkt, 0, wms, 0)
+    a.c(wms, 0, sdl, 0)
+    send(a, sp, "0", "$0-awake", 250, 2775, outlet=1)                 # (stop: the level's 50 ms fade, + 60)
+    awo = chain(a, a.obj("r $0-awon", 400, 2750), ["t f f"], 400, 2775)
+    to(a, awo, "v engawon", 450, 2800, outlet=1)
+    a.c(msg_to(a, to(a, awo, "sel 0", 400, 2800), "0", 400, 2825), 0, a.obj("s $0-awake", 400, 2850), 0)
+    # the check: stopped, the writer done and no ramp running -> off; still a ramp -> look again when it ends
+    chk = to(a, sdl, "t b b", 250, 2850)
+    a.c(chk, 1, clk, 1)
+    ck = to(a, chk, "expr (engastate == 5) && (engawon == 0) && (engaclk >= engabusy); "
+                    "if((engastate == 5) && (engaclk < engabusy), engabusy - engaclk, -1)", 250, 2875)
+    a.c(to(a, ck, "moses 0", 400, 2900, outlet=1), 1, sdl, 0)
+    send(a, to(a, ck, "sel 1", 250, 2900), "0", "$0-adsp", 250, 2925)
     to(a, ss, "s eng-aloop-tap", 350, 2700, outlet=2)
 
     # ---------- undo (high A#): remove the newest layer

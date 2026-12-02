@@ -25,8 +25,11 @@ def build(out_dir):
     # voice on its channel (inlet 2), and broadcasts only when there are several (or a master-channel bend)
     vbit = "pow(2, $1 - 1)"
     chg = v.obj("expr if($f1 != $f2, $f1, -1)", 1000, 150)
-    v.c(split, 0, chg, 0)
     prevch = v.obj("f 0", 1100, 175)                                         # (all voices start on channel 0)
+    sct = v.obj("t f b", 1000, 125)
+    v.c(split, 0, sct, 0)
+    v.c(sct, 1, prevch, 0)                       # first the channel it was on (into chg and reg) ...
+    v.c(sct, 0, chg, 0)                          # ... then the one it is on now
     v.c(prevch, 0, chg, 1)
     chm = v.obj("moses 0", 1000, 175)
     v.c(chg, 0, chm, 0)
@@ -54,8 +57,8 @@ def build(out_dir):
 
     # outputs to the engine (via sends that the dynamic slot listens to)
     # to the engines (gen_voice.history): a jump (ms 0: a new note's pitch, the timbre reset) goes in on its own
-    s_pitch, s_level, s_timb = (v.obj("t a", 20 + i * 130, 840) for i in range(3))
-    j_pitch, j_timb = v.obj("t a", 20, 815), v.obj("t a", 280, 815)
+    s_pitch, s_level, s_timb = (v.obj("t a a a", 20 + i * 130, 840) for i in range(3))
+    j_pitch, j_timb = v.obj("t a a a", 20, 815), v.obj("t a a a", 280, 815)
 
     # --- note on
     on_t = v.obj("t b f b", 80, 180)
@@ -71,7 +74,7 @@ def build(out_dir):
     v.c(on_t, 1, velc, 0)
     v.c(v.obj("r eng-curve", 220, 240), 0, velc, 1)
     # every level change goes through the shaper below as "level ms" (ms < 0: go there in -ms, no Release limit)
-    s_lvq = v.obj("s $0-lvq", 80, 295)
+    s_lvq = v.obj("unpack 0 0", 80, 295)                      # (the level shaper's input)
     lvon = v.msg("$1 -4", 80, 270)
     v.c(velc, 0, lvon, 0)
     v.c(lvon, 0, s_lvq, 0)
@@ -209,32 +212,33 @@ def build(out_dir):
     rb = v.obj("r eng-bend", 450, 50)
     bf = v.obj("expr ($f1 == $f2) || ($f1 == 17 * int($f2 / 17) + 1)", 450, 75)
     v.c(rb, 0, bf, 0)
-    v.c(i_route, 0, bf, 0)                       # (or routed to this voice alone)
     bs = v.obj("sel 1", 450, 100)
-    v.c(bf, 0, bs, 0)
     chB = v.obj("f", 450, 125)
+    v.c(i_route, 0, chB, 0)                      # (routed: on this voice's channel - no test needed)
+    v.c(bf, 0, bs, 0)
     v.c(bs, 0, chB, 0)
     pB = v.obj(PITCH, 450, 150)
     v.c(chB, 0, pB, 0)
     pbt = v.obj("t f f f b", 450, 175)
     v.c(pB, 0, pbt, 0)
-    v.c(pbt, 3, gtim, 1)                       # elapsed since the glide started -> time left
+    # time left of the glide, for the bend: max(5, length - elapsed). A length of 5 ms or less (Glide off)
+    # always gives 5: the clock isn't read then
+    gsp = v.obj("spigot", 560, 175)
+    v.c(pbt, 3, gsp, 0)
+    v.c(gsp, 0, gtim, 1)                       # elapsed since the glide started -> time left
     bpk = v.obj("pack 0 0", 450, 225)
     v.c(gleft, 0, bpk, 1)
     v.c(pbt, 1, v.obj("v englastp", 560, 200), 0)
     # legato / bend: the buffer keeps this voice's current pitch
-    bwt = v.obj("t f b", 650, 200)
-    v.c(pbt, 2, bwt, 0)
+    # (its slot, and whether it has one, are set at note-on: a bend only writes)
+    bsp = v.obj("spigot", 650, 225)
+    v.c(pbt, 2, bsp, 0)
     bwr = v.obj("tabwrite engpbuf", 650, 250)
-    v.c(bwt, 0, bwr, 0)
-    v.c(bwt, 1, myidx2, 0)
-    bmo = v.obj("moses 0", 720, 225)
-    v.c(bmo, 1, bwr, 1)
-    v.c(myidx2, 0, bmo, 0)
+    v.c(bsp, 0, bwr, 0)
+    v.c(slot, 0, bwr, 1)
+    v.c(to_(v, slot, ">= 0", 720, 200), 0, bsp, 1)
     v.c(pbt, 0, bpk, 0)
-    bm = v.msg("$1 $2", 450, 250)
-    v.c(bpk, 0, bm, 0)
-    v.c(bm, 0, s_pitch, 0)
+    v.c(bpk, 0, s_pitch, 0)
     # legato (velocity < 0): the key has changed (channel/note already updated) - glide there without a new attack
     lgt = v.obj("t b b", 300, 150)
     v.c(vm, 0, lgt, 0)
@@ -243,6 +247,11 @@ def build(out_dir):
     v.c(lg, 0, gleft, 1)
     v.c(lgt, 1, gtim, 0)
     v.c(lgt, 0, chB, 0)
+    for src in (glen, lg):                     # the glide length, as gleft gets it
+        gl = to_(v, src, "> 5", 600, 150)
+        glt = to_(v, gl, "t f f", 600, 160)
+        v.c(glt, 1, gsp, 1)
+        v.c(msg_(v, to_(v, glt, "sel 0", 640, 170), "5", 640, 180), 0, bpk, 1)
     for r, inl in (("r eng-octave", 2), ("r eng-key", 3)):
         o = v.obj(r, 800 + inl * 100, 125)
         v.c(o, 0, pA, inl)
@@ -250,7 +259,8 @@ def build(out_dir):
 
     # --- breath "ch note value" (note -1 = whole channel)
     rbr = v.obj("r eng-breath", 450, 230)
-    brx = v.obj("expr if(($f1 == $f4) && (($f2 < 0) || ($f2 == $f5)) && $f6, $f3, -1)", 450, 255)
+    # (raw 0..127 in: the breath curve applied here, where the value is read anyway)
+    brx = v.obj("expr if(($f1 == $f4) && (($f2 < 0) || ($f2 == $f5)) && $f6, pow($f3 / 127, engcurve), -1)", 450, 255)
     v.c(rbr, 0, brx, 0)
     v.c(i_route, 1, brx, 0)                       # (or routed to this voice alone)
     brm = v.obj("moses 0", 450, 280)
@@ -262,11 +272,13 @@ def build(out_dir):
     # The DM48X fades breath to 0 before its note-off, so without this Release had nothing left to fade.
     # Now a breath that stops fades out over Release; a breath that falls slower is followed as is.
     # Rises keep their own time. Tracks where the engine's line~ is, so a new value starts from there.
-    lu = v.obj("unpack 0 0", 20, 875)
-    v.c(v.obj("r $0-lvq", 20, 850), 0, lu, 0)
+    # In one [expr] (it evaluates and sends its outputs right to left, one at a time): CUR, where the line~ is now,
+    # goes straight into its own start inlet ($f4), so the duration (evaluated next) reads it there instead of
+    # working it out again; the duration goes into $f6, the target into $f5. Same arithmetic as before, fewer steps:
+    # each breath message is on its way to the engine sooner.
+    lu = s_lvq
     CUR = "if($f3 >= $f6, $f5, $f4 + ($f5 - $f4) * $f3 / max(1, $f6))"
-    lx = v.obj(f"expr $f1; if($f2 < 0, -$f2, if($f1 >= {CUR}, $f2, max($f2, ({CUR} - $f1) * $f7))); {CUR}",
-               20, 950)
+    lx = v.obj(f"expr $f1; if($f2 < 0, -$f2, if($f1 >= $f4, $f2, max($f2, ($f4 - $f1) * $f7))); {CUR}", 20, 950)
     v.c(lu, 1, lx, 1)
     lt = v.obj("t f b", 20, 900)
     v.c(lu, 0, lt, 0)
@@ -274,20 +286,14 @@ def build(out_dir):
     v.c(lt, 1, tmr, 1)
     v.c(tmr, 0, lx, 2)
     v.c(lt, 0, lx, 0)
-    # expr sends its outputs right to left as it evaluates them: store, then write back once all are out
-    stc, std = v.obj("f", 200, 1000), v.obj("f", 250, 1000)
-    v.c(lx, 2, stc, 1)                     # start = where the line~ is now
-    v.c(lx, 1, std, 1)                     # duration
+    v.c(lx, 2, lx, 3)                      # start = where the line~ is now
+    v.c(lx, 1, lx, 5)                      # duration
     v.c(lx, 1, lastms, 1)
     lpk = v.obj("pack 0 0", 20, 1000)
     v.c(lx, 1, lpk, 1)
     lt2 = v.obj("t f f b", 20, 975)
     v.c(lx, 0, lt2, 0)
     v.c(lt2, 2, tmr, 0)                    # restart the clock
-    v.c(lt2, 2, stc, 0)
-    v.c(lt2, 2, std, 0)
-    v.c(stc, 0, lx, 3)
-    v.c(std, 0, lx, 5)
     v.c(lt2, 1, lx, 4)                     # target
     v.c(lt2, 0, lpk, 0)
     v.c(lpk, 0, s_level, 0)
@@ -298,7 +304,7 @@ def build(out_dir):
     v.c(r200, 0, lx, 6)
     # --- timbre "ch value"
     rtb = v.obj("r eng-timbre", 450, 350)
-    tbx = v.obj("expr if(($f1 == $f3) && $f4, $f2, -1)", 450, 375)
+    tbx = v.obj("expr if(($f1 == $f3) && $f4, $f2 / 127, -1)", 450, 375)   # (CC 74 0..127 in)
     v.c(rtb, 0, tbx, 0)
     v.c(i_route, 2, tbx, 0)                       # (or routed to this voice alone)
     tbm = v.obj("moses 0", 450, 400)
@@ -364,37 +370,51 @@ def history(v, fronts):
     rqt = v.obj("t b f", X0 + 600, Y0 + 80)                  # (the closed-at epoch stored first)
     v.c(rqu, 0, rqt, 0)
     out = v.obj("s $0-rp", X0 + 600, Y0 + 650)
+    # where messages go: the selected engine's own name ('voice-id engine-index'), and the fade names while the
+    # count of engines fading out is above 0
+    selid = chain_(v, v.obj("r eng-esel", X0 + 900, Y0 + 30), ["list prepend $0"], X0 + 900, Y0 + 55)
+    fca = v.obj("+ 0", X0 + 1050, Y0 + 80)                  # (+1 / -1 from the ehosts: the running count)
+    v.c(v.obj("r $0-fade", X0 + 1050, Y0 + 30), 0, fca, 0)
+    v.c(fca, 0, fca, 1)
+    fcount = v.obj("> 0", X0 + 1050, Y0 + 105)
+    v.c(fca, 0, fcount, 0)
     for i, ((front, jfront), nm) in enumerate(zip(fronts, ("pitch", "level", "timbre"))):
         x, y = X0 + i * 330, Y0 + 120
-        snd = v.obj(f"s $0-{nm}", x, y + 50)
+        # a message (its front: 't a a a'): kept, then to the selected engine, and to the fading ones while any fade
+        direct = v.obj("send", x, y + 75)                  # (the selected engine's name, set below)
+        fsp = v.obj("spigot", x + 60, y + 75)
+        v.c(fsp, 0, v.obj(f"s $0-{nm}f", x + 60, y + 100), 0)
+        v.c(fcount, 0, fsp, 1)
+        v.c(msg_(v, selid, f"symbol $1-{nm}-$2", x + 120, y + 75), 0, direct, 1)
         kj, kp, kl = (v.obj("list", x + 100 + k * 70, y + 275) for k in range(3))
-        # a message: to the engine, then kept (kl's old contents move to kp, quietly through sh)
-        ft = v.obj("t a a", x, y)
-        v.c(front, 0, ft, 0)
-        v.c(ft, 0, snd, 0)
         sq = v.obj("list prepend 0", x + 100, y + 25)
-        v.c(ft, 1, sq, 0)
         v.c(epn, 0, sq, 1)
-        lt = v.obj("t a b", x + 100, y + 50)
-        v.c(sq, 0, lt, 0)
-        sh = v.obj("list", x + 160, y + 75)
-        v.c(lt, 1, sh, 0)
-        v.c(sh, 0, kp, 1)
-        v.c(lt, 0, kl, 1)
-        v.c(lt, 0, sh, 1)
+        if nm == "level":
+            # (two kept: Steel's breath attack compares a level with the one before; kl's old contents move to kp)
+            lt = v.obj("t a b", x + 100, y + 50)
+            v.c(sq, 0, lt, 0)
+            sh = v.obj("list", x + 160, y + 75)
+            v.c(lt, 1, sh, 0)
+            v.c(sh, 0, kp, 1)
+            v.c(lt, 0, kl, 1)
+            v.c(lt, 0, sh, 1)
+        else:
+            # (one: a line~ ends up where its last jump and its last message leave it)
+            v.c(sq, 0, kl, 1)
+        for fr in (front,) + ((jfront,) if jfront is not None else ()):
+            v.c(fr, 1, direct, 0)
+            v.c(fr, 0, fsp, 0)
+        v.c(front, 2, sq, 0)
         if jfront is not None:
-            # a jump: to the engine, then kept; the two after it emptied
-            jt = v.obj("t a a", x, y + 125)
-            v.c(jfront, 0, jt, 0)
-            v.c(jt, 0, snd, 0)
+            # a jump: kept; the messages after it emptied
             jq = v.obj("list prepend 0", x + 100, y + 150)
-            v.c(jt, 1, jq, 0)
+            v.c(jfront, 2, jq, 0)
             v.c(epn, 0, jq, 1)
             jb = v.obj("t a b", x + 100, y + 175)
             v.c(jq, 0, jb, 0)
             em = v.msg("list", x + 160, y + 200)
             v.c(jb, 1, em, 0)
-            for k in (kp, kl, sh):
+            for k in (kp, kl):
                 v.c(em, 0, k, 1)
             v.c(jb, 0, kj, 1)
         # replay: each kept message (in order: jump, then the two after it) from a later epoch than closed-at
@@ -432,6 +452,12 @@ def chain_(c, src, texts, x, y, outlet=0):
     return prev
 
 
+def msg_(c, src, text, x, y, outlet=0):
+    n = c.msg(text, x, y)
+    c.c(src, outlet, n, 0)
+    return n
+
+
 def to_(c, src, text, x, y, outlet=0):
     n = c.obj(text, x, y)
     c.c(src, outlet, n, 0)
@@ -443,19 +469,20 @@ def build_ehost(out_dir):
     h = Canvas(w=900, h=520)
     h.comment("One engine in one voice. Runs (switch~) only while it is the selected engine (eng-esel) and the voice "
               "sounds. Selected: waits 15 ms (the old engine fades out), then fades in over 15 ms.", 20, 5)
-    p, l, t = h.obj("r $1-pitch", 20, 25), h.obj("r $1-level", 120, 25), h.obj("r $1-timbre", 220, 25)
     eng = h.obj("$2 eng", 20, 90)
-    # The voice's messages reach the engine only while it runs for the selection (selected, or fading out): the
-    # other engines are switched off, a switched-off [vline~] queues every message it gets and never plays them
-    # out (the queue, and its cost, grows with every note), and every message costs control time in every engine.
-    # Closed, the engine notes the voice's message number; opening, it asks the voice for what came after (see
-    # gen_voice.history), so it ends up as if it had received everything.
-    gates = []
-    for i, src in enumerate((p, l, t)):
-        sp = h.obj("spigot", 20 + i * 100, 55)
-        h.c(src, 0, sp, 0)
+    # The voice's messages reach only the engine that runs for the selection: the selected one hears its own name
+    # ([r $1-pitch-$3] ..., the voice sends there alone), one fading out after a switch hears [r $1-pitchf] ...
+    # through a spigot open while it fades (the voice sends there only while some engine fades). The other engines
+    # are switched off and hear nothing: a switched-off [vline~] queues every message it gets and never plays them
+    # out, and a message heard by 14 engines costs 14 times. Closed, an engine notes the voice's epoch; opening, it
+    # asks the voice for what came after (see gen_voice.history), so it ends up as if it had received everything.
+    fades = []
+    for i, nm in enumerate(("pitch", "level", "timbre")):
+        h.c(h.obj(f"r $1-{nm}-$3", 20 + i * 100, 25), 0, eng, i)
+        sp = h.obj("spigot", 20 + i * 100, 65)
+        h.c(h.obj(f"r $1-{nm}f", 20 + i * 100, 45), 0, sp, 0)
         h.c(sp, 0, eng, i)
-        gates.append(sp)
+        fades.append(sp)
     rpl = chain_(h, h.obj("r $1-rp", 320, 25), ["route $3", "route 0 1 2"], 320, 50)
     for i in range(3):
         h.c(rpl, i, eng, i)
@@ -480,8 +507,19 @@ def build_ehost(out_dir):
     h.c(f2, 0, oe, 1)
     h.c(s2, 0, oe, 0)
     ot = chain_(h, oe, ["change -1", "t f f"], 560, 415)
-    for sp in gates:
-        h.c(ot, 1, sp, 1)
+    # fading (deselected, still running): its fade receivers open, and the voice told (it counts the fading ones)
+    fo = h.obj("expr ($f1 == 0) && $f2", 760, 390)
+    h.c(f2, 0, fo, 1)
+    h.c(s2, 0, fo, 0)
+    fot = chain_(h, fo, ["change 0", "t f f"], 760, 415)
+    for sp in fades:
+        h.c(fot, 1, sp, 1)
+    fsel = chain_(h, fot, ["sel 1 0"], 760, 465)
+    fup, fdown, fsend = h.msg("1", 760, 490), h.msg("-1", 800, 490), h.obj("s $1-fade", 760, 515)
+    h.c(fsel, 0, fup, 0)
+    h.c(fsel, 1, fdown, 0)
+    h.c(fup, 0, fsend, 0)
+    h.c(fdown, 0, fsend, 0)
     oc = h.obj("sel 1 0", 560, 465)
     h.c(ot, 0, oc, 0)
     closed = h.obj("f -1", 560, 515)                                     # (never closed: everything kept)

@@ -277,6 +277,54 @@ _f = f0(x[int(3.8 * SR):int(4.4 * SR)])
 check("arpeggiator steps through the held chord; off, notes pass", {"60", "64", "67"} <= set(_ons[:-1]) and
       len(_ons) >= 10 and abs(cents(_f, 293.66)) < 40, f"{len(_ons)} note-ons; after off {_f:.0f} Hz")
 
+# 11c. each voice's bit in [array engchmask] is on the channel it last played, and nowhere else (bends, breath and
+# timbre go straight to the one voice on their channel: a stale bit would send them to a voice that left it)
+_mask = os.path.join(os.path.abspath(P), "h_mask.txt")
+
+
+def _dump(c):
+    c.c(c.obj("r h-dump", 900, 600), 0, c.msg("; engchmask write h_mask.txt", 900, 630), 0)   # (beside main.pd)
+
+
+ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0")]
+_plays = [(2, 50), (3, 52), (4, 55), (5, 57), (2, 59), (6, 60), (7, 62), (8, 64), (9, 65), (10, 67), (3, 69)]
+for k, (ch, n) in enumerate(_plays):
+    ev += [(500 + 120 * k, f"eng-in 0 {ch} {n} 100"), (600 + 120 * k, f"eng-in 0 {ch} {n} 0")]
+log = run(P, ev + [(3000, "h-dump bang"), (3200, "knob1 0.1")], extra=_dump)
+_vals = [int(float(w)) for w in open(_mask).read().split()]
+_bits = sum(bin(v).count("1") for v in _vals)
+# (8 voices, round-robin: the last 8 notes' channels)
+_want = sorted({ch for ch, _ in _plays[-8:]})
+check("each voice is on one channel in the routing masks", _bits == 8 and sorted(ch for ch, v in enumerate(_vals) if v) == _want,
+      f"{_bits} bits on channels {[ch for ch, v in enumerate(_vals) if v]}")
+
+# 11d. an effect switched off at mix 0 doesn't keep its tail: turned up again over silence, it is silent
+# (a switched-off delay line keeps what it held: the reverb played its old tail -12 dB, the delay its old echoes)
+for _k, _fx in ((4, "reverb"), (3, "delay")):
+    _o = 3 if _k == 4 else 4
+    ev = [(100, "notesRaw 64 100"), (150, "notesRaw 64 0"), (200, f"knob{_k} 0"), (220, f"knob{_k} 0.6"), (250, "eng-dfb 0.85"),
+          (300, "eng-rsize 0.9"), (400, "notesRaw 60 100"), (450, "notesRaw 60 0"), (500, "notesRaw 64 100"), (550, "notesRaw 64 0"),
+          (600, f"knob{_o} 1"), (620, f"knob{_o} 0"), (1000, "eng-in 0 2 57 100"), (1001, "eng-in 4 2 11 120"),
+          (1400, "eng-in 0 2 57 0"), (1600, f"knob{_k} 0"), (5000, f"knob{_k} 0.6"), (6000, "knob1 0.1")]
+    log = run(P, ev)
+    x = audio(P).mean(1)
+    check(f"{_fx} switched off at mix 0 keeps no old tail", rms(x, 1.45, 1.6) > 0.02 and rms(x, 5.05, 5.6) < 0.001,
+          f"tail {rms(x, 1.45, 1.6):.4f}, mix up again over silence {rms(x, 5.05, 5.6):.5f}")
+# the loop's pitch shifter: its delay lines are written outside its switched part (else, switched on again, its first
+# window plays the loop as it was when it was last switched off - another loop, after a clear)
+_lines = open(os.path.join(P, "main.pd")).read().split(";\n")
+_inps, _bad = False, []
+for _l in _lines:
+    if _l.startswith("#N canvas") and _l.split()[-2] == "pitch-shift":
+        _inps = True
+    elif _l.startswith("#X restore") and _l.split()[-1] == "pitch-shift":
+        _inps = False
+    elif _inps and "delwrite~ \\$0-aps" in _l:
+        _bad.append(_l)
+_have = any("delwrite~ \\$0-aps" in _l for _l in _lines)
+check("the loop pitch shifter's delay lines are written while it is switched off", _have and not _bad,
+      "inside the switched part" if _bad else ("found outside" if _have else "not found"))
+
 # 12. CPU: messages reach only the engine that runs; nothing piles up over a long session
 # (a switched-off [vline~] queues every message it gets: Glint's strike, sent to every voice's switched-off Glint,
 # made each note cost more than the last)
@@ -285,9 +333,11 @@ _lines = open(os.path.join(P, "ehost.pd")).read().split(";\n")
 _objs = [" ".join(l.split()[4:]) for l in _lines if l.startswith(("#X obj", "#X msg", "#X text"))]
 _eng = [i for i, o in enumerate(_objs) if o.startswith("\\$2 eng")]
 _into = [_objs[int(l.split()[2])] for l in _lines if l.startswith("#X connect") and int(l.split()[4]) in _eng]
-check("an engine hears its voice only through the selection gate (or its replay)",
-      len(_eng) == 1 and len(_into) >= 6 and all(o.startswith(("spigot", "route 0 1 2")) for o in _into),
-      ", ".join(sorted(set(_into))))
+# (its own name, which the voice sends to only while it is the selected engine; the fade spigot, open while it
+# fades out; or the replay - never a name every engine of the voice hears)
+_ok = ("r \\$1-pitch-\\$3", "r \\$1-level-\\$3", "r \\$1-timbre-\\$3", "spigot", "route 0 1 2")
+check("an engine hears its voice only while it runs (its own name, its fade gate, or its replay)",
+      len(_eng) == 1 and len(_into) >= 7 and all(o.startswith(_ok) for o in _into), ", ".join(sorted(set(_into))))
 # switched to while a bent note sounds: the new engine starts at the bent pitch (the replay)
 ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0"), (200, f"knob1 {HALO}"),
       (600, "eng-in 0 2 57 100"), (601, "eng-in 4 2 11 100"), (900, f"eng-in 1 2 {8192 + 2048} 0")]
@@ -302,14 +352,61 @@ _dev = [cents(f0(x[int((1.6 + k) * SR):int((2.4 + k) * SR)]), _ref) for k in ran
 check("an engine switched to under a bent note plays the bent pitch", _ref > 400 and all(abs(d) < 25 for d in _dev),
       f"bent {_ref:.0f} Hz; " + ", ".join(f"{e} {d:+.0f} c" for e, d in zip(_sw, _dev)))
 import t_long
-_f = t_long.fast(P, 5)
-_a, _b, _ = t_long.trend(_f)
-check("nothing piles up: 50 notes a second for 5 minutes (audio off)", len(_f) >= 3 and _b < _a * 1.5,
+_f = t_long.fast(P, 8)
+# (each half's quietest minute: this machine's load can add a minute or two of noise; a leak climbs throughout)
+_h = len(_f) // 2
+_a, _b = min(_f[:_h] or [0]), min(_f[-_h:] or [0])
+check("nothing piles up: 50 notes a second for 8 minutes (audio off)", len(_f) >= 6 and _b < _a * 1.5,
       f"CPU per minute {' '.join(f'{v:.0f}' for v in _f)} ms")
 _r, _e = t_long.measure(P, 26)
 _a, _b, _s = t_long.trend(_r)
 check("nothing piles up over a 26-minute session (everything playing)", len(_r) >= 20 and _b < _a * 1.25 and not _e,
       f"first third {_a / 600:.2f} %, last third {_b / 600:.2f} % of one core here, trend {_s:+.1f} % per 10 min")
+
+# 12b. a long MPE MIDI loop (take + overdub, bends and breath every 5 ms on 4 channels each: ~9 000 events) costs
+# what its events cost: no step that grows with the loop's length. [text get]/[text insert]/[text delete] count lines
+# from the top, so playing (two gets an event), a speed change or undo (a get or delete for every line) and
+# recording (an insert an event) grew with the square of its length: 5 s of CPU a minute to play a 12 600-event
+# loop on a PC, 0.25-0.35 s for a speed change, 0.67 s for an undo (x10-15 on the Organelle).
+def _timed(c):
+    for k, (rcv, msg) in enumerate((("h-speed", "eng-loop-speed"), ("h-undo", "eng-loop-undo"))):
+        r = c.obj(f"r {rcv}", 900 + 300 * k, 600)
+        t = c.obj("t b a b", 900 + 300 * k, 625)
+        c.c(r, 0, t, 0)
+        rt = c.obj("realtime", 900 + 300 * k, 700)
+        c.c(t, 2, rt, 0)
+        c.c(t, 1, c.obj(f"s {msg}", 950 + 300 * k, 650), 0)
+        c.c(t, 0, rt, 1)
+        c.c(rt, 0, c.obj(f"print T-{rcv}", 900 + 300 * k, 730), 0)
+    t_long.cpuclock(c)
+
+
+def _layer(t0, chans, dur=2900):
+    e = []
+    for v in chans:
+        e += [(t0 + 100 + v, f"eng-in 0 {v} {50 + 4 * v} 100"), (t0 + dur + v, f"eng-in 0 {v} {50 + 4 * v} 0")]
+    for t in range(t0 + 110, t0 + dur, 5):
+        for v in chans:
+            e += [(t, f"eng-in 1 {v} {8192 + int(800 * np.sin(t / 90 + v))} 0"),
+                  (t, f"eng-in 4 {v} 11 {60 + int(50 * np.sin(t / 130 + v))}")]
+    return e
+
+
+ev = [(100, "notesRaw 69 100"), (150, "notesRaw 69 0"), (200, f"knob1 {HALO}"), (1000, "aux 1"), (1050, "aux 0")]
+ev += _layer(1000, (2, 3, 4, 5)) + [(4000, "aux 1"), (4050, "aux 0"), (4100, "aux 1"), (4150, "aux 0")]
+ev += _layer(4100, (6, 7, 8, 9)) + [(7400, "aux 1"), (7450, "aux 0")]
+ev += [(60000, "h-speed 0.9"), (61000, "h-speed -1"), (122000, "h-speed 1"), (123000, "h-undo bang"), (125000, "knob3 0.2")]
+log = run(P, ev, record=False, dsp=False, timeout=900, extra=_timed)
+_t = {}
+for l in log.splitlines():
+    if l.startswith("T-"):
+        _t.setdefault(l.split(":")[0][2:], []).append(float(l.split()[-1]))
+_rt = [float(l.split()[-1]) for l in log.splitlines() if l.startswith("RT:")][1:]   # (minute 1: forward, 2: reverse)
+check("a long MIDI loop: speed changes, undo and playback don't grow with its length",
+      _t.get("h-speed") and max(_t["h-speed"]) < 40 and _t.get("h-undo") and max(_t["h-undo"]) < 40 and len(_rt) >= 2
+      and _rt[0] < 1500 and _rt[1] < 1500,
+      f"speed change {max(_t.get('h-speed', [0])):.1f} ms, undo {max(_t.get('h-undo', [0])):.1f} ms, CPU a minute "
+      f"playing forward {_rt[0] if _rt else '?'} ms, reverse {_rt[1] if len(_rt) > 1 else '?'} ms")
 
 # 13. Pd 0.53 (the Organelle's) and vanilla core only - offline Pd is usually newer, so these are checked by hand
 import glob as _glob
@@ -394,6 +491,11 @@ _br = [(1000, "eng-in 0 2 60 100")] + [(t, f"eng-in 4 2 11 {70 + int(40 * np.sin
 _play, _dt = _screen(_br, 10)
 _busy, _dtb = _screen(_br + [(t, "h-busy 85") for t in range(500, 10000, 20)], 10)
 _med = lambda v: sorted(v)[len(v) // 2] if v else 0
+# a knob turned: its row is drawn at most once a frame, with its latest value (it was drawn at every move)
+_kn, _ = _screen([(500, "notesRaw 60 100"), (550, "notesRaw 60 0")] + [(5000 + 20 * k, f"knob1 {0.3 + 0.004 * k:.3f}")
+                                                                          for k in range(250)], 10)
+check("screen: a knob turned 50 moves a second is drawn at most once a frame", _kn < 150,
+      f"{_kn:.0f} OLED messages a second (every move drawn: ~260)")
 check("screen: nothing sent while idle, frames 60 ms apart, 120 when the CPU is above 70 %",
       _idle < 8 and _dt and min(_dt) >= 59 and _dtb and _med(_dtb) >= 119,
       f"idle {_idle:.1f} messages/s; breathing {_play:.0f}/s, flips >= {min(_dt or [0]):.0f} ms apart; "

@@ -93,14 +93,24 @@ def oled():
     o.c(msg_to(o, chain(o, alp, ["expr max(1, int(48 * engaph))"], 550, 610), "/oled/gFillArea 3 46 7 $1 1 1", 550, 640),
         0, o.out, 0)
     # 3: arp dot at 97
-    ar = region(o, fr, 3, "engarpon", "96 0 5 8", 700, 230)
-    o.c(msg_to(o, chain(o, ar, ["v engarpon", "sel 1"], 700, 305), "/oled/gFillArea 3 97 2 3 4 1", 700, 355), 0, o.out, 0)
+    ar = region(o, fr, 3, "if(engcpushow, -1, engarpon)", "96 0 5 8", 700, 230)
+    o.c(msg_to(o, chain(o, ar, ["expr engarpon && (engcpushow == 0)", "sel 1"], 700, 305), "/oled/gFillArea 3 97 2 3 4 1",
+               700, 355), 0, o.out, 0)
     # 2: breath meter 102..127
-    br = region(o, fr, 2, "max(1, int(25 * engarpbr / 127))", "101 0 27 8", 900, 230)
-    bt = to(o, br, "t b b", 900, 305)
-    o.c(msg_to(o, bt, "/oled/gBox 3 102 1 26 6 1", 1000, 330, outlet=1), 0, o.out, 0)
-    o.c(msg_to(o, chain(o, bt, ["expr max(1, int(25 * engarpbr / 127))"], 900, 330), "/oled/gFillArea 3 102 2 $1 4 1",
-               900, 380), 0, o.out, 0)
+    # (or, while the CPU meter shows - hold low A, turn a knob - "now peak": Pd's CPU time over the last 100 ms
+    # and the highest of the last 3 s, % of one core)
+    br = region(o, fr, 2, "if(engcpushow, 100000 + engcpuf * 1000 + engcpufpk, max(1, int(25 * engarpbr / 127)))",
+                "101 0 27 8", 900, 230)
+    bsel = chain(o, br, ["expr engcpushow", "sel 0 1"], 900, 305)
+    bt = to(o, bsel, "t b b", 900, 330)
+    o.c(msg_to(o, bt, "/oled/gBox 3 102 1 26 6 1", 1000, 355, outlet=1), 0, o.out, 0)
+    o.c(msg_to(o, chain(o, bt, ["expr max(1, int(25 * engarpbr / 127))"], 900, 355), "/oled/gFillArea 3 102 2 $1 4 1",
+               900, 405), 0, o.out, 0)
+    cpx = to(o, bsel, "expr min(99, engcpuf); min(99, engcpufpk)", 1100, 330, outlet=1)
+    cpp = o.obj("pack 0 0", 1100, 355)
+    o.c(cpx, 1, cpp, 1)
+    o.c(cpx, 0, cpp, 0)
+    o.c(msg_to(o, cpp, "/oled/gPrintln 3 97 0 8 1 $1 $2", 1100, 380), 0, o.out, 0)
     # 1: (spare)  0: show it, if anything was drawn since the last frame
     fl = chain(o, fr, ["v engodirty", "sel 1", "t b b"], 200, 650, outlet=0)
     o.c(msg_to(o, fl, "0", 300, 675, outlet=1), 0, o.obj("v engodirty", 300, 700), 0)
@@ -121,7 +131,41 @@ def rows():
     rg = r.obj("spigot 1", 20, 42)                 # closed while the scope / loop view is shown
     r.c(rg0, 0, rg, 0)
     r.c(r.obj("r $0-rowson", 120, 30), 0, rg, 1)
-    t = to(r, rg, "t a a", 20, 55)
+    # Throttled, as the strip is: each row keeps its latest message (and a dirty flag); the first change in a quiet
+    # moment is drawn at the end of that same moment (so a page, which sends all its rows at once, appears at
+    # once), changes within the next 60 ms (120 while the CPU is above 70 %) together when it ends, each row with
+    # its latest value. A knob turned sent every move to the screen: ~260 OLED messages a second, 16 shown.
+    ti = to(r, rg, "t b a", 20, 55)
+    rt = to(r, ti, "route 1 2 3 4 5", 700, 30, outlet=1)
+    t = r.obj("t a a", 20, 70)
+    for n in range(1, 6):
+        x = 700 + (n - 1) * 90
+        kn, dn = r.obj("list", x, 105), r.obj("f 0", x + 50, 105)
+        st = to(r, rt, "t b a", x, 55, outlet=n - 1)
+        r.c(st, 1, kn, 1)
+        r.c(msg_to(r, st, "1", x + 50, 80), 0, dn, 1)
+        dr = chain(r, r.obj("r $0-rowdraw", x, 130), ["t b"], x, 130)
+        r.c(dr, 0, dn, 0)
+        go = chain(r, dn, ["sel 1", "t b b"], x + 50, 155)
+        r.c(msg_to(r, go, "0", x + 80, 180, outlet=1), 0, dn, 1)
+        r.c(go, 0, kn, 0)
+        r.c(to(r, kn, f"list prepend {n}", x, 205), 0, t, 0)
+    req = chain(r, ti, ["expr engrowbusy", "sel 0 1"], 300, 55)
+    now = to(r, req, "t b b", 300, 105)
+    to(r, msg_to(r, now, "1", 350, 130, outlet=1), "v engrowbusy", 350, 155)
+    to(r, msg_to(r, req, "1", 420, 105, outlet=1), "v engrowpend", 420, 130)
+    win = r.obj("delay 60", 300, 230)
+    def draw_then_window(src, x, y, outlet=0):
+        dt = to(r, src, "t b b", x, y + 25, outlet=outlet)
+        to(r, dt, "s $0-rowdraw", x + 60, y + 50, outlet=1)
+        r.c(to(r, dt, f"expr if(engcpu > {BUSY}, {TICK_BUSY}, {TICK})", x, y + 50), 0, win, 0)
+    d0 = to(r, now, "delay 0", 300, 130)
+    draw_then_window(d0, 300, 130)
+    wend = chain(r, win, ["expr engrowpend", "sel 1 0"], 300, 255)
+    wp = to(r, wend, "t b b", 300, 305)
+    to(r, msg_to(r, wp, "0", 360, 330, outlet=1), "v engrowpend", 360, 355)
+    draw_then_window(wp, 300, 330)
+    to(r, msg_to(r, wend, "0", 450, 305, outlet=1), "v engrowbusy", 450, 330)
     import os
     if os.environ.get("DBG"):
         to(r, rg, "print GDRAW", 200, 30)
@@ -302,4 +346,22 @@ def cpu_meter():
     c.c(dr, 1, pp, 1)
     c.c(dr, 0, pp, 0)
     c.c(msg_to(c, pp, "/oled/gPrintln 3 86 10 8 1 c$1 p$2", 20, 600), 0, out, 0)
+    # the fast one, for the strip: every 100 ms (a short spike isn't averaged away over a second), and the highest
+    # 100 ms of the last 3 s (a ring of 30 in [array engcpufh])
+    fm = to(c, msg_to(c, c.obj("loadbang", 500, 30), "1", 500, 55), "metro 100", 500, 80)
+    ft = to(c, fm, "t b b", 500, 105)
+    fct = c.obj("cputime", 500, 130)
+    c.c(ft, 1, fct, 1)
+    c.c(ft, 0, fct, 0)
+    fpc = chain(c, fct, ["expr min(100, int($f1 + 0.5))", "t b f f"], 500, 155)   # (ms of CPU in 100 ms = %)
+    to(c, fpc, "v engcpuf", 700, 205, outlet=2)
+    fix = c.obj("f 0", 620, 205)
+    c.c(to(c, fix, "+ 1", 660, 230), 0, c.obj("mod 30", 660, 255), 0)
+    c.c(len(c.items) - 1, 0, fix, 1)
+    ftw = c.obj("tabwrite engcpufh", 600, 280)
+    c.c(fix, 0, ftw, 1)
+    fpt = to(c, fpc, "t f b", 600, 180, outlet=1)
+    c.c(fpt, 1, fix, 0)
+    c.c(fpt, 0, ftw, 0)
+    to(c, chain(c, fpc, ["array max engcpufh", "t f f"], 500, 305), "v engcpufpk", 600, 355, outlet=1)
     return c
