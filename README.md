@@ -63,6 +63,6 @@ See **[NOTES.md](NOTES.md)** for design decisions, Pd and Organelle gotchas, the
 - **Lyra** is after *LIRA-8* by Miguel Moreno (BSD).
 - The reverb design follows *VerbRack* (an 8-line FDN). It is a reimplementation; no code was copied.
 - **Frasil** and **Glint** are after [FRASIL](https://github.com/styvesgoupil/frasil) by Styves Goupil (MPL-2.0): reimplemented in Pd from its design, no code copied.
-- **Table**'s filter follows the SSM2040-style model (4-pole cascade, tanh drive) of [Audity-78](https://github.com/Luminous-Works/mpc-vst-audity-78) (MIT). Its Saws, Warm, Hollow, Metallic, Gritty and Bass tables are single-cycle waves from EZBOT's Single Cycle Waveforms pack (modbang.com).
+- **Table**'s filter follows the SSM2040-style model (4-pole cascade, tanh drive) of [Audity-78](https://github.com/Luminous-Works/mpc-vst-audity-78) (MIT). Its eight Wiard tables are banks of the Wiard-designed Blacet Miniwave ROMs (`morph.256`, `bosch.256`) from [stretta/miniwave-roms](https://github.com/stretta/miniwave-roms), which states no licence. Its Saws, Warm, Hollow, Metallic, Gritty and Bass tables are single-cycle waves from EZBOT's Single Cycle Waveforms pack (modbang.com).
 - **Metal**, **String** and **Wind** are ported from [Jaffedrone](https://github.com/mercurious/jaffedrone) by mercurious and sydilaxe (MIT).
 - Other reference patches were studied for ideas only, and none of their files are included.

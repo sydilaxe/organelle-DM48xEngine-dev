@@ -1,5 +1,5 @@
 #N canvas 50 50 1100 900 10;
-#X text 20 5 Table - a wavetable synth. Knobs: Table (classic \, pwm \, harmonic \, vocal \, sync \, fm \, fold \, saws \, warm \, hollow \, metallic \, gritty \, bass) \, Position (the frame) \, Range (how far breath sweeps the position) \, Cutoff. Body: a square sub an octave down. Breath: louder \, sweeps the table \, opens the filter. Reads [array engwt0..12] (engines/wavetables.wav \, loaded by the host).;
+#X text 20 5 Table - a wavetable synth. Knobs: Table (classic \, pwm \, harmonic \, vocal \, sync \, fm \, fold \, wm4 \, wm5 \, wm7 \, wm9 \, wm14 \, wm15 \, wb4 \, wb14 \, saws \, warm \, hollow \, metallic \, gritty \, bass) \, Position (the frame) \, Range (how far breath sweeps the position) \, Cutoff. Body: a square sub an octave down. Breath: louder \, sweeps the table \, opens the filter. Reads [array engwt0..20] (engines/wavetables.wav \, loaded by the host).;
 #X obj 20 30 inlet;
 #X obj 300 30 inlet;
 #X obj 500 30 inlet;
@@ -123,7 +123,7 @@
 #X obj 200 360 tabread4~ engwt0;
 #X obj 200 335 +~ 1027;
 #X obj 450 220 r \$1-p1;
-#X obj 450 245 expr min(12 \, int(\$f1 * 13));
+#X obj 450 245 expr min(20 \, int(\$f1 * 21));
 #X obj 450 270 change -1;
 #X msg 450 300 set engwt\$1;
 #X obj 200 390 -~;
