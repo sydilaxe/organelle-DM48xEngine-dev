@@ -68,10 +68,10 @@
 #X obj 20 680 *~;
 #X obj 20 705 *~ 0.6;
 #X obj 20 755 outlet~;
-#X obj 900 20 r~ eng-h10-0;
-#X obj 980 20 r~ eng-h10-1;
-#X obj 1060 20 r~ eng-h10-2;
-#X obj 1140 20 r~ eng-h10-3;
+#X obj 900 20 r~ eng-h11-0;
+#X obj 980 20 r~ eng-h11-1;
+#X obj 1060 20 r~ eng-h11-2;
+#X obj 1140 20 r~ eng-h11-3;
 #X connect 1 0 4 0;
 #X connect 2 0 5 0;
 #X connect 3 0 6 0;

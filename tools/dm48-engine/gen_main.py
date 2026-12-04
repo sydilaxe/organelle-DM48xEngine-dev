@@ -25,6 +25,13 @@ def build(out_dir):
         y += 22
     m.obj(f"array define engscales {NSCALES * 12}", 700, 60)
     m.obj("array define engcpuh 10", 500, 60)
+    # the Table engine's wavetables (gen_table.py), read once at load
+    import gen_table
+    for i in range(len(gen_table.TABLES)):
+        m.obj(f"array define engwt{i} 10", 380, 100 + i * 22)
+    wrd = m.msg("read -resize engines/wavetables.wav " + " ".join(f"engwt{i}" for i in range(len(gen_table.TABLES))), 500, 140)
+    m.c(m.obj("loadbang", 500, 120), 0, wrd, 0)
+    m.c(wrd, 0, m.obj("soundfiler", 500, 180), 0)
     m.obj("array define engcpufh 30", 500, 80)
     for i, (nm, size) in enumerate(sec_aloop.arrays()):
         m.obj(f"array define {nm} {size}", 1300 + (i // 20) * 150, 20 + (i % 20) * 22)

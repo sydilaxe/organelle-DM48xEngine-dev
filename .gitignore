@@ -9,3 +9,5 @@ tools/DM48 Engine/
 dist/
 tools/dm48-engine/build.log
 tools/dm48-engine/check.log
+!patches/DM48 Engine/engines/wavetables.wav
+!tools/dm48-engine/waves/**/*.wav
