@@ -625,9 +625,9 @@ ENGINES = {
 
 def more_engines():
     """the engines in other files: Hybrid and Doom (switchable modes), Frasil and Glint (after FRASIL), Metal, String
-    and Wind (after Jaffedrone)"""
-    import gen_hybrid, gen_frasil, gen_jaffe
-    return {**gen_hybrid.ENGINES, **gen_frasil.ENGINES, **gen_jaffe.ENGINES}
+    and Wind (after Jaffedrone), Wave (the plain waveforms)"""
+    import gen_hybrid, gen_frasil, gen_jaffe, gen_wave, gen_table
+    return {**gen_hybrid.ENGINES, **gen_frasil.ENGINES, **gen_jaffe.ENGINES, **gen_wave.ENGINES, **gen_table.ENGINES}
 
 
 def engine_names():

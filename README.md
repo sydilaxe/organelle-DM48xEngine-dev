@@ -11,7 +11,7 @@ Copy a folder into the Organelle's `Patches` folder (USB stick or SD card).
 
 | Patch | What it is |
 |---|---|
-| **DM48 Engine** | The main project. An 8-voice MPE breath synth host with plug-in engines (Feral, Volt, Halo, Under, Velvet, Steel, Lyra, Hybrid, Doom, Frasil, Glint, Metal, String, Wind). Includes legato (mono) and polyphonic glide, an MPE MIDI looper (reverse/speed), an audio looper, a breath arpeggiator, delay, an FDN reverb with freeze and a limiter, MIDI echo and clock with tap tempo, 78 scales in 10 families (just intonation, world tunings) and a DM48X tuning librarian. Manual: `docs/DM48 Engine Manual.pdf`. |
+| **DM48 Engine** | The main project. An 8-voice MPE breath synth host with plug-in engines (Feral, Volt, Halo, Under, Velvet, Steel, Lyra, Hybrid, Doom, Frasil, Glint, Metal, String, Wind, Wave, Table). Includes legato (mono) and polyphonic glide, an MPE MIDI looper (reverse/speed), an audio looper, a breath arpeggiator, delay, an FDN reverb with freeze and a limiter, MIDI echo and clock with tap tempo, 78 scales in 10 families (just intonation, world tunings) and a DM48X tuning librarian. Manual: `docs/DM48 Engine Manual.pdf`. |
 
 ## Source (`tools/`)
 
@@ -21,7 +21,7 @@ The patches are **generated** by Python scripts, so they can be rebuilt and test
   - `./build.sh` rebuilds `patches/DM48 Engine` and the manual.
   - `gen_all.py` assembles the patch; `gen_engines.py` holds the engines and `engines/README.txt` (the engine contract); `sec_*.py` are the host sections (MIDI, keys, looper, UI, library, audio FX, MIDI out, arpeggiator, OLED); `make_scales.py` and `astral_scales.json` hold the scale data.
   - Tests: `t_*.py` with `harness.py`, which runs the patch offline in Pd with timed events and records audio. `tload.sh` is a quick load check.
-  - `gen_hybrid.py` holds the engines with mode knobs (Hybrid, Doom); `gen_frasil.py` Frasil and Glint (after FRASIL); `gen_jaffe.py` Metal, String and Wind (after Jaffedrone).
+  - `gen_hybrid.py` holds the engines with mode knobs (Hybrid, Doom); `gen_frasil.py` Frasil and Glint (after FRASIL); `gen_jaffe.py` Metal, String and Wind (after Jaffedrone); `gen_wave.py` Wave; `gen_table.py` Table (its single-cycle sources in `waves/`).
 
 Requirements for building and testing: Python 3, numpy, Pure Data 0.53+ (`pd -batch`), and Chromium for the manual PDF.
 
@@ -63,5 +63,6 @@ See **[NOTES.md](NOTES.md)** for design decisions, Pd and Organelle gotchas, the
 - **Lyra** is after *LIRA-8* by Miguel Moreno (BSD).
 - The reverb design follows *VerbRack* (an 8-line FDN). It is a reimplementation; no code was copied.
 - **Frasil** and **Glint** are after [FRASIL](https://github.com/styvesgoupil/frasil) by Styves Goupil (MPL-2.0): reimplemented in Pd from its design, no code copied.
+- **Table**'s filter follows the SSM2040-style model (4-pole cascade, tanh drive) of [Audity-78](https://github.com/Luminous-Works/mpc-vst-audity-78) (MIT). Its eight Wiard tables are banks of the Wiard-designed Blacet Miniwave ROMs (`morph.256`, `bosch.256`) from [stretta/miniwave-roms](https://github.com/stretta/miniwave-roms), which states no licence. Its Saws, Warm, Hollow, Metallic, Gritty and Bass tables are single-cycle waves from EZBOT's Single Cycle Waveforms pack (modbang.com).
 - **Metal**, **String** and **Wind** are ported from [Jaffedrone](https://github.com/mercurious/jaffedrone) by mercurious and sydilaxe (MIT).
 - Other reference patches were studied for ideas only, and none of their files are included.

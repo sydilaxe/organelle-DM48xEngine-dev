@@ -127,8 +127,8 @@
 #X obj 20 710 *~;
 #X obj 20 735 *~ 2.0;
 #X obj 20 785 outlet~;
-#X obj 900 20 r~ eng-h11-0;
-#X obj 980 20 r~ eng-h11-1;
+#X obj 900 20 r~ eng-h12-0;
+#X obj 980 20 r~ eng-h12-1;
 #X connect 1 0 4 0;
 #X connect 2 0 5 0;
 #X connect 3 0 6 0;

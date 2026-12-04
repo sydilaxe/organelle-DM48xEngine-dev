@@ -474,7 +474,7 @@ def build_ehost(out_dir):
     # ([r $1-pitch-$3] ..., the voice sends there alone), one fading out after a switch hears [r $1-pitchf] ...
     # through a spigot open while it fades (the voice sends there only while some engine fades). The other engines
     # are switched off and hear nothing: a switched-off [vline~] queues every message it gets and never plays them
-    # out, and a message heard by 14 engines costs 14 times. Closed, an engine notes the voice's epoch; opening, it
+    # out, and a message heard by 16 engines costs 16 times. Closed, an engine notes the voice's epoch; opening, it
     # asks the voice for what came after (see gen_voice.history), so it ends up as if it had received everything.
     fades = []
     for i, nm in enumerate(("pitch", "level", "timbre")):
