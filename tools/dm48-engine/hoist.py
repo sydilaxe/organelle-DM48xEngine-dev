@@ -16,9 +16,8 @@ import os
 import re
 
 # the shared signals and the names engines read them by (\$1 = the engine's argument, "eng")
-SHARED = {"\\$1-p1~": "p1", "\\$1-p2~": "p2", "\\$1-p3~": "p3", "\\$1-p4~": "p4", "eng-p1~": "p1", "eng-p2~": "p2",
-          "eng-p3~": "p3", "eng-p4~": "p4", "eng-bamt~": "bamt", "eng-body~": "body", "eng-vib": "vib",
-          "eng-sawk": "sawk"}
+SHARED = {**{f"\\$1-p{k}~": f"p{k}" for k in range(1, 9)}, **{f"eng-p{k}~": f"p{k}" for k in range(1, 9)},
+          "eng-bamt~": "bamt", "eng-body~": "body", "eng-vib": "vib", "eng-sawk": "sawk"}
 # stateless signal objects: the same input samples always give the same output samples
 STATELESS = {"*~", "+~", "-~", "/~", "max~", "min~", "clip~", "wrap~", "abs~", "sqrt~", "rsqrt~", "mtof~", "ftom~",
              "exp~", "pow~", "log~", "dbtorms~", "rmstodb~", "dbtopow~", "powtodb~", "cos~", "sig~"}

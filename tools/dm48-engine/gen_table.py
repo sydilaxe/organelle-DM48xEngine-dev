@@ -13,7 +13,7 @@ level whose top harmonic stays under ~18 kHz at its pitch. Native signal objects
 (frame k and k+1, mixed by the fraction)."""
 import os, wave
 import numpy as np
-from gen_engines import frame, mul, add, chain, ex, finish, r, Ctl
+from gen_engines import frame, mul, add, chain, ex, finish, r, Ctl, pk, pctl
 from gen_wave import sub_square
 
 N, STRIDE, FRAMES, LEVELS = 1024, 1027, 8, 6           # samples per cycle; + 3 guard points (tabread4~)
@@ -156,7 +156,7 @@ def table(path):
     eb = mul(e, env, bamt, 650, 80)                      # breath x Breath>Tone
     c = Ctl(e, 300, 100)
     ebi = c.i(eb)
-    fi = c.freq(pl)
+    fi = c.freq(pl, c.pmod(env))
     f = c.f(fi)
     nn = c.f(c.ex("$v1 / max(1, $v2)", [c.i(r(e, "eng-sawk", 150, 180)), fi]))
     # position 0..7 (frames): Position + breath x Range, the top frame reached at 1
@@ -188,8 +188,9 @@ def table(path):
     cut = c.o(c.ex("min(6000, 60 * pow(2, $v1 * 6.6 + $v2 * 4 + ($v3 - 0.5) * 2))", [c.i(p4), ebi, c.i(tb)]))
     # tanh drive at the input, as Audity-78's SSM2040 model (fastTanh: x (27 + x^2) / (27 + 9 x^2), |x| <= 3);
     # breath drives it harder (1 .. 3), its level compensated as there
-    drive = c.o(c.ex("1 + $v1 * 2", [ebi]))
-    comp = c.o(c.ex("1 / (1 + $v1 * 0.5)", [ebi]))
+    p6i = c.i(pk(e, 6))                                  # Drive: breath's drive (2) and its compensation
+    drive = c.o(c.ex("1 + $v1 * $v2 * 4", [ebi, p6i]))
+    comp = c.o(c.ex("1 / (1 + $v1 * $v2)", [ebi, p6i]))
     x = chain(e, mul(e, src, drive, 20, 500), ["clip~ -3 3"], 20, 520)
     x2 = mul(e, x, x, 150, 520)
     num = mul(e, x, chain(e, x2, ["+~ 27"], 150, 545), 20, 570)
@@ -200,6 +201,7 @@ def table(path):
     # two one-pole stages ([slop~] kept linear: a plain low-pass with a signal cutoff) and a resonant 2-pole
     v1, v2 = e.obj("slop~ 0 1e+09 0 1e+09 0", 20, 630), e.obj("slop~ 0 1e+09 0 1e+09 0", 20, 655)
     v3 = e.obj("vcf~ 2.2", 20, 680)
+    e.c(pctl(e, 5, "2.2 * pow(2, $f1 * 2 - 1)"), 0, v3, 2)                 # Reso: Q 1.1 .. 4.4
     e.c(mul(e, sat, comp, 20, 615), 0, v1, 0)
     e.c(v1, 0, v2, 0)
     e.c(v2, 0, v3, 0)

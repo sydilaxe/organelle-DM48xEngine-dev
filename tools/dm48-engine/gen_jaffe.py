@@ -16,7 +16,7 @@ by breath. No plucks or strikes: breath is the bow, the rub or the mouth, and bl
 MPE: per-note pitch bend comes in the pitch, per-note breath in the level; per-note timbre (CC 74) brightens each."""
 import math
 from pdgen import Canvas
-from gen_engines import frame, mul, add, chain, ex, softclip, finish, r, Ctl
+from gen_engines import frame, mul, add, chain, ex, softclip, finish, r, Ctl, pk, pctl
 from gen_hybrid import switched, modes
 from sec_core import to, msg_to
 
@@ -51,7 +51,7 @@ def metal(path):
     eb = mul(e, env, bamt, 650, 80)
     c = Ctl(e, 300, 100)
     cs = c.s
-    fi = c.freq(pl)
+    fi = c.freq(pl, c.pmod(env))
     f = c.f(fi)
     # the body: knob 1 picks a row; its ratios, levels (each / sqrt(ratio): higher modes quieter, levelled to the same
     # loudness) and twin split arrive as messages
@@ -92,14 +92,14 @@ def metal(path):
     cs.c(c.i(r(e, "$1-p3~", 900, 30)), 0, spm, 0)
     cs.c(unp, 2 * NM, spm, 1)
     tw = add(cs, fi, spm, 700, 300)
-    twin = mul(e, chain(e, c.f(tw), ["osc~"], 700, 450), chain(e, e.obj("r~ $1-p3~", 800, 400), ["*~ 0.8"], 800, 425),
+    twin = mul(e, chain(e, c.f(tw), ["osc~"], 700, 450), ex(e, "$v1 * $v2 * 1.6", [e.obj("r~ $1-p3~", 800, 400), pk(e, 6)], 800, 425),
                700, 480)
     body = add(e, parts, twin, 20, 540)
     # Tone: a gentle tilt toward the upper modes (and their level up a little); breath noise rubbing the fundamental
     rub = e.obj("vcf~ 30", 400, 560)
     e.c(e.obj("noise~", 400, 540), 0, rub, 0)
     e.c(f, 0, rub, 1)
-    rubg = ex(e, "$v1 * $v1 * (0.5 + $v2) * 4", [eb, p4], 500, 560)
+    rubg = ex(e, "$v1 * $v1 * (0.5 + $v2) * 8 * $v3", [eb, p4, pk(e, 5)], 500, 560)   # Rub
     mix = add(e, mul(e, body, ex(e, "0.8 + $v1 * 0.4", [p4], 150, 560), 20, 580), mul(e, rub, rubg, 400, 590), 20, 610)
     sub = mul(e, chain(e, f, ["*~ 0.5", "osc~"], 600, 600), r(e, "eng-body~", 700, 600), 600, 630)
     finish(e, add(e, mix, chain(e, sub, ["*~ 0.5"], 600, 650), 20, 670), env, 0.55, 20, 700, path)
@@ -115,7 +115,8 @@ def string(path):
     eb = mul(e, env, bamt, 650, 80)
     c = Ctl(e, 300, 100)
     cs = c.s
-    fi = chain(cs, add(cs, c.i(pl), c.i(e.obj("r~ eng-vib", 100, 80)), 20, 600), ["mtof~", "clip~ 30 2700"], 20, 625)
+    fi = chain(cs, add(cs, add(cs, c.i(pl), c.i(e.obj("r~ eng-vib", 100, 80)), 20, 600), c.pmod(env), 20, 612),
+               ["mtof~", "clip~ 30 2700"], 20, 625)
     f = c.f(fi)
     # the loop's low-pass: Bright and breath (and MPE timbre) open it (Jaffedrone: 0.08 + 0.9 bright^1.5)
     bri = c.i(ex(e, "min(1, max(0, $v1 * 0.45 + $v2 * 0.9 - 0.1 + ($v3 - 0.5) * 0.4))", [p1, eb, tb], 650, 120))
@@ -128,8 +129,11 @@ def string(path):
                   [fi, lpa, stv]))
     lpo = c.o(lpa)
     # the bow: band-passed noise, its colour with Bright, its force with breath (squared: soft is gentle)
-    bow = chain(e, mul(e, e.obj("noise~", 400, 300), ex(e, "$v1 * (0.3 + $v1) * 0.06", [eb], 500, 300), 400, 330),
-                ["lop~ 700", "lop~ 1500"], 400, 360)                      # (dark: the string makes the colour)
+    bw1 = chain(e, mul(e, e.obj("noise~", 400, 300), ex(e, "$v1 * (0.3 + $v1) * 0.12 * $v2", [eb, pk(e, 5)], 500, 300),
+                       400, 330), ["lop~ 700"], 400, 360)                 # (dark: the string makes the colour)
+    bow = chain(e, bw1, ["lop~ 1500"], 400, 385)                          # Bow (force), BowTone (the low-passes)
+    e.c(pctl(e, 6, "700 * pow(4, $f1 * 2 - 1)"), 0, bw1, 1)
+    e.c(pctl(e, 6, "1500 * pow(4, $f1 * 2 - 1)", 1200), 0, bow, 1)
     s = Canvas("string", w=900, h=500)
     s.comment("the string in 16-sample blocks: delay -> stiffness allpass -> low-pass -> sustain -> jawari -> + bow", 20, 5)
     s.obj("block~ 16", 750, 5)
@@ -242,9 +246,12 @@ def wind(path):
     c = Ctl(e, 300, 100)
     cs = c.s
     # vibrato: a breath-player's, 4.6 Hz, up to 0.4 semitone (knob 4), on the pitch
-    vib = mul(cs, cs.obj("osc~ 4.6", 500, 60), c.i(r(e, "$1-p4~", 900, 30)), 500, 90)
-    fi = chain(cs, add(cs, add(cs, c.i(pl), c.i(e.obj("r~ eng-vib", 100, 80)), 20, 600),
-                       chain(cs, vib, ["*~ 0.4"], 500, 120), 20, 625), ["mtof~", "clip~ 30 1300"], 20, 650)
+    vo = cs.obj("osc~ 4.6", 500, 60)
+    cs.c(chain(cs, cs.obj("r $1-p5", 600, 10), ["expr 4.6 * pow(2, $f1 * 2 - 1)"], 600, 35), 0, vo, 0)   # VibRate
+    vib = mul(cs, vo, c.i(r(e, "$1-p4~", 900, 30)), 500, 90)
+    fi = chain(cs, add(cs, add(cs, add(cs, c.i(pl), c.i(e.obj("r~ eng-vib", 100, 80)), 20, 600),
+                               chain(cs, vib, ["*~ 0.4"], 500, 120), 20, 625), c.pmod(env), 20, 637),
+               ["mtof~", "clip~ 30 1300"], 20, 650)
     f = c.f(fi)
     # the walls' low-pass: Bright, breath and MPE timbre open it (Jaffedrone: 0.25 + 0.7 bright^1.2). A reed model
     # speaks at one strength above its threshold; breath opening the bore is what makes harder breath brighter
@@ -272,7 +279,7 @@ def wind(path):
         builders.append(b)
     sound = modes(e, "$1-p1", names, builders, [f, c.o(lpa), pn], 20, 450)
     # and the player's dynamics: the level follows breath (the model alone would be on or off)
-    dyn = ex(e, "0.15 + 0.85 * sqrt(min(1, $v1 * 1.6))", [eb], 300, 480)
+    dyn = ex(e, "0.3 - $v2 * 0.3 + (0.7 + $v2 * 0.3) * sqrt(min(1, $v1 * 1.6))", [eb, pk(e, 6)], 300, 480)   # Dynamic
     out = softclip(e, mul(e, chain(e, sound, ["hip~ 40", "*~ 1.2"], 20, 500), dyn, 20, 525), 20, 550)
     body = mul(e, chain(e, f, ["*~ 0.5", "osc~"], 400, 600), mul(e, r(e, "eng-body~", 500, 600), env, 500, 625), 400, 650)
     mix = add(e, out, chain(e, body, ["*~ 0.4"], 400, 675), 20, 700)

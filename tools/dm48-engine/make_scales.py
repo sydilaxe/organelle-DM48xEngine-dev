@@ -27,10 +27,11 @@ def scale_run(start, steps, n=12):
 
 T = {}
 # Folders are numbered so the LIBRARY page lists them in playing order (knob 2): harp tunings first, then
-# chordal / new-age, then melodic experiments, and the dissonant ones last.
-F_RICH, F_ALT, F_IRISH, F_NEW, F_AMB, F_CHROM, F_WORLD, F_EXP, F_DIS = (
-    "1 Richter", "2 Richter Alt", "3 Irish", "4 New Age", "5 Ambient", "6 Chromatic", "7 World", "8 Experimental",
-    "9 Dissonant")
+# chordal / new-age and jazz, then melodic experiments, and the dissonant ones last. Two digits: the list is sorted
+# as text, so "10" must not come before "2".
+F_RICH, F_ALT, F_IRISH, F_NEW, F_JAZZ, F_AMB, F_CHROM, F_WORLD, F_EXP, F_DIS = (
+    "01 Richter", "02 Richter Alt", "03 Irish", "04 New Age", "05 Jazz", "06 Ambient", "07 Chromatic", "08 World",
+    "09 Experimental", "10 Dissonant")
 # --- diatonic (Richter-style) harps: the 10 classic holes plus an extra low hole 1 and high hole 12; slider = +1 octave
 RB = [-5, 0, 4, 7, 12, 16, 19, 24, 28, 31, 36, 40]      # blow, relative to the key
 RD = [-3, 2, 7, 11, 14, 17, 21, 23, 26, 29, 33, 35]     # draw
@@ -56,6 +57,28 @@ for key in ALT_KEYS:
 for key in ALT_KEYS:
     T[f"{F_ALT}/Natural Minor {key}"] = harp(KEYS[key] + 5, bmod={2: -1, 5: -1, 8: -1, 11: -1}, dmod={3: -1, 7: -1, 11: -1})
     T[f"{F_ALT}/Melody Maker {key}"] = harp(KEYS[key] + 5, bmod={3: 2}, dmod={5: 1, 9: 1})
+# Spiral: the scale in thirds, blow C E G Bb D F A C ..., draw a scale step above (D F A C E G Bb ...): Mixolydian,
+# every three adjacent holes a chord. Diminished: blow C Eb Gb A, draw D F Ab B (two diminished 7ths, all 8 notes of
+# the whole-half scale). Both from the extra low hole up (12 holes), slider +1 octave.
+SPB = [-5, -2, 0, 4, 7, 10, 14, 17, 21, 24, 28, 31]     # G Bb | C E G Bb D F A C E G
+SPD = [-3, 0, 2, 5, 9, 12, 16, 19, 22, 26, 29, 33]      # A C | D F A C E G Bb D F A
+DMB = [-6, -3, 0, 3, 6, 9, 12, 15, 18, 21, 24, 27]
+DMD = [-4, -1, 2, 5, 8, 11, 14, 17, 20, 23, 26, 29]
+# PowerBender (Brendan Power): blow C E G C D F A C E A, draw D G B D E G B D G C - draw bends in place of
+# overblows; plus the extra low hole (G / A) and an extra top hole (E / D)
+PBB = [-5, 0, 4, 7, 12, 14, 17, 21, 24, 28, 33, 40]
+PBD = [-3, 2, 7, 11, 14, 16, 19, 23, 26, 31, 36, 38]
+for key in ALT_KEYS:
+    T[f"{F_ALT}/PowerBender {key}"] = harp(KEYS[key], PBB, PBD)
+# PowerDraw (Brendan Power): holes 1-10 blow C E G C E G A C E A, draw D G B D F A B D G C (Richter low, draw-scale
+# top). Its low-octave holes 2* 3* (E / G, G / B) come first; 1* (C / D) has no room in 12 holes
+PDB = [-8, -5, 0, 4, 7, 12, 16, 19, 21, 24, 28, 33]
+PDD = [-5, -1, 2, 7, 11, 14, 17, 21, 23, 26, 31, 36]
+for key in ALT_KEYS:
+    T[f"{F_ALT}/PowerDraw {key}"] = harp(KEYS[key], PDB, PDD)
+for key in ALT_KEYS:
+    T[f"{F_ALT}/Spiral {key}"] = harp(KEYS[key], SPB, SPD)
+    T[f"{F_ALT}/Diminished {key}"] = harp(KEYS[key], DMB, DMD)
 
 # --- Irish: Paddy Richter (blow 3 a whole step up: fiddle tunes, the full scale in the low octave), and session modes.
 for key in ("G", "A", "Bb", "C", "D", "E"):
@@ -104,9 +127,27 @@ NA = {   # name: (root, blow, draw, slider blow, slider draw) - pitch classes re
     "Golden Hour Bb": (46, {0, 4, 7, 9}, {10, 2, 5, 9}, {9, 0, 4, 7}, {7, 0, 2, 5}),   # Bb6  Abmaj7  Gm7  F7sus4
     "Starfield Eb":  (39, {0, 4, 7, 11}, {5, 9, 0, 4}, {9, 0, 4, 7}, {7, 0, 2, 5}),    # Ebmaj7  Abmaj7  Cm7  Bb7sus4
     "Open Sky G":    (43, {0, 2, 7, 9}, {9, 0, 4, 7}, {7, 9, 2, 4}, {2, 7, 9, 0}),     # Gadd9(no 3)  Em7  D6sus2  A7sus4: pentatonic
+    "Hymn C":        (36, {0, 4, 7}, {5, 9, 0}, {9, 0, 4}, {7, 11, 2}),                # C  F  Am  G: plain triads, I IV vi V
+    "Hymn G":        (43, {0, 4, 7}, {5, 9, 0}, {9, 0, 4}, {7, 11, 2}),                # G  C  Em  D
+    "Sus Bloom D":   (50, {0, 2, 7, 9}, {5, 7, 0, 2}, {7, 0, 2, 5}, {2, 7, 9, 0}),     # D6/9(no 3)  Gsus2  A7sus4  E7sus4: no thirds
+    "Quartal Glow A": (45, {0, 5, 10, 3}, {2, 7, 0, 5}, {7, 0, 5, 10}, {9, 2, 7, 0}), # stacked 4ths on A, B, E, F#: A Dorian
+    "In-sen E":      (40, {0, 5, 7, 10}, {0, 1, 7, 10}, {0, 1, 5, 10}, {0, 1, 5, 7}), # Japanese In scale, each chord leaving one note out
 }
 for nm, (root, *chords) in NA.items():
     T[f"{F_NEW}/{nm}"] = chord_walk(root, *chords)
+# --- Jazz: four-chord progressions as pianists voice them (rootless and quartal voicings, 9ths and 13ths): blow,
+# draw, slider blow, slider draw = the progression's four chords; three or four adjacent holes = the voicing.
+JZ = {   # name: (root, chord 1 .. 4) - pitch classes relative to the root
+    "ii-V-I C":       (48, {5, 9, 0, 4}, {5, 9, 11, 4}, {4, 7, 11, 2}, {1, 4, 7, 10}),  # Dm9  G13  Cmaj9 (rootless)  A7b9
+    "ii-V-I Bb":      (46, {5, 9, 0, 4}, {5, 9, 11, 4}, {4, 7, 11, 2}, {1, 4, 7, 10}),  # Cm9  F13  Bbmaj9  G7b9
+    "Minor ii-V-i A": (45, {2, 5, 8, 0}, {11, 2, 5, 8}, {0, 3, 7, 9}, {3, 7, 10, 2}),   # Bm7b5  E7b9  Am6  Am9
+    "So What D":      (50, {2, 7, 0, 5}, {4, 9, 2, 7}, {3, 8, 1, 6}, {5, 10, 3, 8}),    # quartal 'So What' voicings, D then Eb Dorian
+    "Rhythm Bb":      (46, {0, 4, 7, 9}, {9, 1, 4, 7}, {2, 5, 9, 0}, {7, 11, 2, 5}),    # Bb6  G7  Cm7  F7: I VI ii V
+    "Blues F":        (41, {0, 4, 7, 10}, {5, 9, 0, 3}, {7, 11, 2, 5}, {2, 5, 9, 0}),   # F7  Bb7  C7  Gm7
+    "Giant Steps B":  (47, {0, 4, 7, 11}, {3, 7, 10, 1}, {8, 0, 3, 7}, {11, 3, 6, 9}),  # Bmaj7  D7  Gmaj7  Bb7 (Coltrane)
+}
+for nm, (root, *chords) in JZ.items():
+    T[f"{F_JAZZ}/{nm}"] = chord_walk(root, *chords)
 # the Frasil drone tunings (after FRASIL's chords-in-a-key idea): two chords, slider +1 octave
 T[f"{F_NEW}/Glacier C"] = chord_walk(36, {0, 4, 7, 11}, {2, 5, 9})          # Cmaj7 / Dm: Ionian, bright and still
 T[f"{F_NEW}/Lydian Haze D"] = chord_walk(38, {0, 4, 7, 11}, {2, 6, 9})      # Dmaj7 / E: Lydian's raised 4th, floating

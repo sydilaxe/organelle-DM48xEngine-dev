@@ -64,26 +64,28 @@ def engine_manager():
     msg_to(e, dt, "; engdesc clear; engdesc read engines/$1.txt", 380, 675, outlet=1)
     sz = chain(e, dt, ["text size engdesc", "t f f"], 300, 700)
     nmo = to(e, sz, "moses 1", 300, 750, outlet=1)
-    dnames = msg_to(e, nmo, "P1 P2 P3 P4", 300, 775)
-    gn = to(e, msg_to(e, nmo, "0", 400, 775, outlet=1), "text get engdesc", 400, 800)
-    un = e.obj("unpack s s s s", 300, 850)
+    dnames = msg_to(e, nmo, "P1 P2 P3 P4 - - - -", 300, 775)
+    gn = chain(e, msg_to(e, nmo, "0", 400, 775, outlet=1), ["text get engdesc", "list append - - - -"], 400, 800)
+    un = e.obj("unpack s s s s s s s s", 300, 850)
     e.c(dnames, 0, un, 0)
     e.c(gn, 0, un, 0)
-    for k in range(4):
+    for k in range(8):
         to(e, un, f"s $0-pname{k + 1}", 300 + k * 90, 875, outlet=k)
     dmo = to(e, sz, "moses 2", 600, 725)
     dflt = e.obj("list", 600, 850)
-    e.c(msg_to(e, dmo, "0.5 0.5 0.5 0.5", 600, 775), 0, dflt, 1)
-    e.c(to(e, msg_to(e, dmo, "1", 720, 775, outlet=1), "text get engdesc", 720, 800), 0, dflt, 1)
+    e.c(msg_to(e, dmo, "0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5", 600, 775), 0, dflt, 1)
+    e.c(chain(e, msg_to(e, dmo, "1", 720, 775, outlet=1), ["text get engdesc", "list append 0.5 0.5 0.5 0.5"], 720, 800),
+        0, dflt, 1)
     # 1: stored values for this engine, or its defaults
-    pt = to(e, t4, "t b s", 900, 650, outlet=1)
-    pmo = chain(e, pt, ["text search engparams", "moses 0"], 980, 675, outlet=1)
-    e.c(to(e, pmo, "t b", 980, 725), 0, dflt, 0)
+    # (the defaults first, then what is stored: an older 4-value entry keeps the defaults for 5-8)
+    pt = to(e, t4, "t s b", 900, 650, outlet=1)
+    pmo = chain(e, pt, ["text search engparams", "moses 0"], 980, 675)
+    e.c(pt, 1, dflt, 0)
     pv = chain(e, pmo, ["text get engparams", "list split 1"], 1080, 725, outlet=1)
-    vals = e.obj("unpack 0 0 0 0", 900, 850)
+    vals = e.obj("unpack 0 0 0 0 0 0 0 0", 900, 850)
     e.c(dflt, 0, vals, 0)
     e.c(pv, 1, vals, 0)
-    for k in range(4):
+    for k in range(8):
         to(e, vals, f"s $0-pv{k + 1}", 900 + k * 80, 875, outlet=k)
     # 0: load into the voices, then re-send the knob values to the new engine
     lt = to(e, t4, "t b s", 120, 650)
@@ -99,9 +101,9 @@ def engine_manager():
     tset = e.obj("text set engparams", 1300, 325)
     e.c(ix, 0, tset, 1)
     lb = to(e, ps, "t s b", 1200, 180)
-    vx = to(e, lb, "expr engpv1; engpv2; engpv3; engpv4", 1250, 205, outlet=1)
-    pk = e.obj("pack s 0 0 0 0", 1200, 250)
-    for k in (3, 2, 1, 0):
+    vx = to(e, lb, "expr " + "; ".join(f"engpv{k}" for k in range(1, 9)), 1250, 205, outlet=1)
+    pk = e.obj("pack s 0 0 0 0 0 0 0 0", 1200, 250)
+    for k in range(7, -1, -1):
         e.c(vx, k, pk, k + 1)
     e.c(lb, 0, pk, 0)
     e.c(pk, 0, ins, 0)
@@ -577,9 +579,10 @@ def audio():
     a = Canvas("audio-fx", w=1800, h=1400)
     a.comment("Engine params -> signals, vibrato, then master FX: ping-pong delay, reverb (with freeze), limiter", 20, 5)
     shared = {}                                  # (the shared signals' sources, for the engines' hoisted parts)
-    for k in range(1, 5):
-        shared[f"p{k}"] = smooth(a, f"eng-p{k}", 30, 20 + (k - 1) * 110, 30)
-        to(a, shared[f"p{k}"], f"s~ eng-p{k}~", 20 + (k - 1) * 110, 105)
+    for k in range(1, 9):                        # 1-4 the PLAY knobs, 5-8 PLAY2 (hold low C)
+        x = 20 + (k - 1) * 110 if k < 5 else 1250 + (k - 5) * 110
+        shared[f"p{k}"] = smooth(a, f"eng-p{k}", 30, x, 30)
+        to(a, shared[f"p{k}"], f"s~ eng-p{k}~", x, 105)
     for i, nm in enumerate(("bamt", "body")):
         shared[nm] = smooth(a, f"eng-{nm}", 30, 480 + i * 110, 30)
         to(a, shared[nm], f"s~ eng-{nm}~", 480 + i * 110, 105)

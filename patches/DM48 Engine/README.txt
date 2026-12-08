@@ -18,6 +18,8 @@ KEYS  (the Organelle keyboard is a control surface; play the DM48X)
               A audio loop rec/play/dub (hold 1 s = clear)  A# audio undo  B audio stop/start
  D# PANIC: notes off, loops stop (kept), freeze/throw/arp off, delay and reverb emptied.
  Keys act when released. Hold a key and turn a knob for a combo:
+   low C + knob  PLAY2: 4 more engine parameters (knobs 1-2 the engine's own, 3 Drift, 4 Bend);
+              release low C to go back. Defaults = the engine's normal sound.
    B + knob   loop speed: centre normal, left = reverse (faster further left),
               right = forward (faster further right). MIDI clock follows.
    C + knob   reverb size      C# + knob  throw feedback     E + knob  reverb amount
@@ -40,7 +42,7 @@ PAGES (knobs 1-4)
  ARP     Rate 1/2-1/32, Pattern (up, down, up-down, pedal, random), Octaves 1-4,
          Gate 5-100 % (then the note fades at the Release rate)
  ARP-BR  How much breath drives: Volume, Density, Spread, Ratchet (0-100 each, any mix)
- LIBRARY Knob 2 picks a folder (All, 1 Richter, 2 Richter Alt, 3 Irish, 4 New Age, 5 Ambient, 6 Chromatic, 7 World, 8 Experimental, 9 Dissonant), knob 1 a tuning, Aux sends it (DM48X: Tuning editor > Receive tuning)
+ LIBRARY Knob 2 picks a folder (All, 01 Richter .. 10 Dissonant: Richter Alt, Irish, New Age, Jazz, Ambient, Chromatic, World, Experimental), knob 1 a tuning, Aux sends it (DM48X: Tuning editor > Receive tuning)
 
 SCREEN
  Top strip: [page tabs] [loop bar] [arp dot] [breath meter]

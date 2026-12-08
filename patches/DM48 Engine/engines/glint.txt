@@ -1,2 +1,2 @@
-Ratio Bright Decay Ring;
-0.423 0.45 0.55 0.3;
+Ratio Bright Decay Ring VibDepth VibRate Drift Bend;
+0.423 0.45 0.55 0.3 0.5 0.5 0 0.5;

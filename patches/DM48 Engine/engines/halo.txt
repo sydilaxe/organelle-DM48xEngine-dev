@@ -1,2 +1,2 @@
-Shimmer Resonance Air Bloom;
-0.5 0.5 0.35 0.5;
+Shimmer Resonance Air Bloom Bright Swell Drift Bend;
+0.5 0.5 0.35 0.5 0.5 0.5 0 0.5;

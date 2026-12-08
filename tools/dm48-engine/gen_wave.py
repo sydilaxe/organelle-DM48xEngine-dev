@@ -4,7 +4,7 @@ Breath (the host's level, scaled by Breath>Tone where it shapes the tone) moves 
 the pulse width; on the sine it brings in harmonics 2..6, each softer than the one before (n-th at g^(n-1) / n, g
 rising with breath): a pure sine when soft, a flute, then a reed when blown hard. Each waveform is its own switched
 subpatch (gen_hybrid.modes): only the one chosen runs. Native signal objects only."""
-from gen_engines import frame, mul, add, chain, ex, finish, r, Ctl
+from gen_engines import frame, mul, add, chain, ex, finish, r, Ctl, pk, pctl
 from gen_hybrid import modes
 
 SHAPES = ("pulse", "triangle", "saw", "sine")
@@ -82,17 +82,19 @@ def wave(path):
     eb = mul(e, env, bamt, 650, 80)                        # breath x Breath>Tone
     c = Ctl(e, 300, 100)                                   # pitch, rates, width, harmonics and cutoff at sr/8
     ebi, p3i = c.i(eb), c.i(p3)
-    fi = c.freq(pl)
+    fi = c.freq(pl, c.pmod(env))
     f = c.f(fi)
     nn = c.f(c.ex("$v1 / max(1, $v2)", [c.i(r(e, "eng-sawk", 150, 180)), fi]))   # sr / (2.5 f)
     # pulse width: Width 5..50 %, breath moves it up to 40 % of the way to the other side
-    wid = c.o(c.ex("min(0.95, max(0.05, 0.05 + $v1 * 0.45 + $v2 * 0.4 * (0.95 - 0.05 - $v1 * 0.45)))", [p3i, ebi]))
+    wid = c.o(c.ex("min(0.95, max(0.05, 0.05 + $v1 * 0.45 + $v2 * $v3 * 0.8 * (0.95 - 0.05 - $v1 * 0.45)))",
+                   [p3i, ebi, c.i(pk(e, 6))]))                               # BrWidth (0.4)
     # sine harmonics: g rises with breath, up to Width's ceiling (a little even at Width 0)
     g = c.o(c.ex("min(0.95, $v1 * (0.25 + $v2 * 0.75))", [ebi, p3i]))
     osc = modes(e, "$1-p1", SHAPES, (m_pulse, m_triangle, m_saw, m_sine), [f, nn, wid, g], 20, 300,
                 gains=(0.89, 1.17, 1.36, 1.0))
     # low-pass: Cutoff 80 Hz .. 6 kHz; breath opens it up to 4 octaves, MPE timbre +-1 (kept under 6 kHz, Q 1 .. 4.5: vcf~ goes silent when cutoff / Q passes ~7 kHz)
-    cut = c.o(c.ex("min(6000, 80 * pow(2, $v1 * 6.2 + $v2 * 4 + ($v3 - 0.5) * 2))", [c.i(p2), ebi, c.i(tb)]))
+    cut = c.o(c.ex("min(6000, 80 * pow(2, $v1 * 6.2 + $v2 * $v4 * 8 + ($v3 - 0.5) * 2))",
+                   [c.i(p2), ebi, c.i(tb), c.i(pk(e, 5))]))                  # BrOpen (4 octaves)
     # the sub-oscillator: a square an octave down, its level the host's Body, into the filter with the wave
     sub = mul(e, sub_square(e, f, nn, 700, 300), r(e, "eng-body~", 900, 440), 700, 460)
     vcf = e.obj("vcf~ 0.8", 20, 520)

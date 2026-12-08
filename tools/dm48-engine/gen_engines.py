@@ -19,6 +19,7 @@ Outlet: one [outlet~], mono.
 
 Shared values you can read anywhere in the engine:
   [r~ eng-p1~] .. [r~ eng-p4~]  the 4 PLAY knobs, 0..1, smoothed   ([r eng-p1] .. control rate)
+  [r~ eng-p5~] .. [r~ eng-p8~]  PLAY2 (hold low C, turn knobs 1-4): 4 more, the same way
                  (the bundled engines write this as [r~ $1-p1~]: the host creates every engine with
                   the argument "eng", so it is the same thing)
   Every engine in the folder is created once when the patch loads and switched off until selected,
@@ -30,8 +31,8 @@ Shared values you can read anywhere in the engine:
 Helpers: lib/bsaw.pd (band-limited saw: [lib/bsaw] inlets freq~, [r~ eng-sawk] / freq~).
 
 engines/NAME.txt (optional):
-  line 1: the 4 knob names shown on the PLAY page (one word each)
-  line 2: their default values 0..1
+  line 1: the 4 knob names shown on the PLAY page (one word each), then up to 4 more for PLAY2
+  line 2: their default values 0..1 (PLAY2's default to 0.5 if not given)
 e.g.   Fold Grit Detune Tone;
        0.3 0.2 0.4 0.5;
 
@@ -124,6 +125,39 @@ def r(e, name, x, y):
     return e.obj(f"r~ {name}", x, y)
 
 
+def pk(e, k, x=1100, y=30):
+    """PLAY2 knob k (5..8) as a signal"""
+    return e.obj(f"r~ $1-p{k}~", x + (k - 5) * 90, y)
+
+
+def pctl(e, k, expr, x=1100, y=60):
+    """PLAY2 knob k (5..8) at control rate, through [expr ...] (for a filter's or a [lop~]'s number inlet)"""
+    return chain(e, e.obj(f"r $1-p{k}", x, y), [f"expr {expr}"], x, y + 25)
+
+
+# PLAY2 (hold low C, turn knobs 1-4): engine parameters 5-8. Knob 7 Drift (a slow pitch wander, 0 = off) and knob 8
+# Bend (breath bends the pitch, up to +-1 semitone; centre = none) are the same in every engine; 5 and 6 are the
+# engine's own. At these defaults every engine sounds exactly as before: each parameter replaces a fixed number.
+P2 = {
+    "volt": ("Saw2 BrOpen", "0.5 0.5"),       # second saw's level (0.8); breath into the cutoff (3 octaves)
+    "halo": ("Bright Swell", "0.5 0.5"),      # upper partials' level; the swell (4 Hz smoothing)
+    "under": ("Reso BrDrive", "0.5 0.5"),     # filter Q (1.2); breath into the drive (3)
+    "velvet": ("Reso BrOpen", "0.5 0.5"),     # filter Q (1.3); breath into the cutoff (40 semitones)
+    "steel": ("Bow BowTone", "0.5 0.5"),      # bow noise (0.03); its band-pass (800 Hz)
+    "lyra": ("Swell BrMod", "0.5 0.5"),       # the swell (6 Hz); breath into the cross-mod (0.9)
+    "feral": ("Puff Hiss", "0.5 0.5"),        # puff sensitivity; breath hiss (0.08)
+    "wave": ("BrOpen BrWidth", "0.5 0.5"),    # breath into the cutoff (4 octaves); breath into the pulse width
+    "table": ("Reso Drive", "0.5 0.5"),       # filter Q (2.2); breath into the tanh drive (2)
+    "hybrid": ("Drive Air", "0.5 0"),         # into the soft clipper (x 0.25 .. 4, x 1); breath noise into the body (none)
+    "doom": ("Swell Duck", "0.5 0.5"),        # the swell (8 Hz); how far dirt ducks the clean side (0.7)
+    "frasil": ("Swell BrSwell", "0.5 0.5"),   # the swell (3 Hz); breath's level swell (0.5)
+    "glint": ("VibDepth VibRate", "0.5 0.5"), # the vibrato after the strike (0.12 st, 5.2 Hz)
+    "metal": ("Rub Twin", "0.5 0.5"),         # breath noise rubbing the body; the twin's level (0.8)
+    "string": ("Bow BowTone", "0.5 0.5"),     # the bow's force; its colour (low-passes 700 / 1500 Hz)
+    "wind": ("VibRate Dynamic", "0.5 0.5"),   # vibrato rate (4.6 Hz); how far the level follows breath
+}
+
+
 class Ctl:
     """A voice's slow control signals, computed at 1/8 of the sample rate in a [block~ 8 1 0.125] subpatch:
     pitch -> Hz, breath and knob curves, filter cutoffs, partial amplitudes. They move far slower than audio, and
@@ -167,6 +201,14 @@ class Ctl:
         self.col += 1
         return ex(self.s, text, ins, 20 + (self.col % 11) * 140, 120 + (self.col // 11) * 250)
 
+    def pmod(self, env, extra=None):
+        """PLAY2's Drift (knob 7: a slow random wander, up to ~0.2 semitone) and Bend (knob 8: breath bends the
+        pitch, +-1 semitone at full breath) as an inner signal in semitones, plus extra. 0 at the defaults."""
+        nz = chain(self.s, self.s.obj("noise~", 1200, 560), ["lop~ 0.5", "*~ 2.8284"], 1200, 585)
+        d = self.ex("$v1 * $v1 * 8 * $v2 + ($v3 * 2 - 1) * $v4",
+                    [self.i(pk(self.e, 7, 1100, 5)), nz, self.i(pk(self.e, 8, 1100, 5)), self.i(env)])
+        return d if extra is None else add(self.s, extra, d, 1200, 700)
+
     def freq(self, pl, extra=None):
         """pitch (engine signal, MIDI) + host vibrato (+ extra inner signal, semitones) -> Hz, inside"""
         pv = add(self.s, self.i(pl), self.i(self.e.obj("r~ eng-vib", 20, 80)), 20, 600)
@@ -184,7 +226,7 @@ def volt(path):
     eb = mul(e, env, bamt, 650, 80)                     # breath x Breath>Tone
     c = Ctl(e, 300, 100)                                # pitch, saw rates, grit rate, cutoff at sr/8
     ebi = c.i(eb)
-    fi = c.freq(pl, chain(c.s, ebi, ["*~ 0.08"], 650, 105))   # breath strains up to +8 cents
+    fi = c.freq(pl, c.pmod(env, chain(c.s, ebi, ["*~ 0.08"], 650, 105)))   # breath strains up to +8 cents
     nn = c.f(c.ex("$v1 / max(1, $v2)", [c.i(r(e, "eng-sawk", 150, 180)), fi]))   # sr / (2.5 f)
     f, f2 = c.f(fi), c.f(c.ex("$v1 * (1 + $v2 * $v2 * 0.02 + $v3 * 0.004)", [fi, c.i(p3), ebi]))
     s1, s2 = e.obj("lib/bsaw", 20, 240), e.obj("lib/bsaw", 250, 240)
@@ -192,7 +234,7 @@ def volt(path):
     e.c(nn, 0, s1, 1)
     e.c(f2, 0, s2, 0)
     e.c(nn, 0, s2, 1)
-    x = add(e, s1, chain(e, s2, ["*~ 0.8"], 250, 265), 20, 300)
+    x = add(e, s1, mul(e, s2, chain(e, pk(e, 5), ["*~ 1.6"], 1100, 55), 250, 265), 20, 300)   # Saw2 (0.8)
     # fold: sin(pi * x * F), F = 1 + fold*4 + breath*3
     F = ex(e, "min(1 + $v1 * 4 + $v2 * 3, 1 + 2500 / $v3)", [p1, eb, f], 400, 300)   # fewer folds up high: less aliasing
     fx = mul(e, x, F, 20, 330)
@@ -203,7 +245,8 @@ def volt(path):
     e.c(fold, 0, sh, 0)
     e.c(chain(e, c.f(gr), ["phasor~"], 400, 405), 0, sh, 1)
     # filter: 150 Hz * 2^(tone*5.5 + breath*3 + timbre) (vcf~ needs cutoff well under q * sr / 2pi)
-    cut = c.o(c.ex("min(7000, 150 * pow(2, $v1 * 5.5 + $v2 * 3 + ($v3 - 0.5) * 2))", [c.i(p4), ebi, c.i(tb)]))
+    cut = c.o(c.ex("min(7000, 150 * pow(2, $v1 * 5.5 + $v2 * $v4 * 6 + ($v3 - 0.5) * 2))",
+                   [c.i(p4), ebi, c.i(tb), c.i(pk(e, 6))]))                  # BrOpen (3 octaves)
     vcf = e.obj("vcf~ 1.3", 20, 520)
     e.c(sh, 0, vcf, 0)
     e.c(cut, 0, vcf, 1)
@@ -219,10 +262,11 @@ def halo(path):
     e, pl, env, tb = frame("Halo - ethereal and resonant. Sine partials bloom open with breath; breath noise "
                            "rings tuned resonators. Breath: upper partials, air, shimmer, resonator brightness.")
     p1, p3, p4, bamt = (r(e, n, 650 + i * 90, 30) for i, n in enumerate(("$1-p1~", "$1-p3~", "$1-p4~", "eng-bamt~")))
-    es = chain(e, env, ["lop~ 4"], 300, 80)             # slow, soft swell
+    es = chain(e, env, ["lop~ 4"], 300, 80)             # slow, soft swell (Swell: 16 .. 1 Hz)
+    e.c(pctl(e, 6, "4 * pow(4, 1 - $f1 * 2)"), 0, es, 1)
     eb = mul(e, es, bamt, 650, 80)
     c = Ctl(e, 300, 120)                                # partial frequencies and amplitudes (pow~) at sr/8
-    fi, ebi, p4i = c.freq(pl), c.i(eb), c.i(p4)
+    fi, ebi, p4i, p5i = c.freq(pl, c.pmod(env)), c.i(eb), c.i(p4), c.i(pk(e, 5))
     f = c.f(fi)
     # partials 1, 2, 3, 4 (3 and 4 drift with Shimmer); amplitudes open with breath x Bloom
     parts = []
@@ -239,7 +283,7 @@ def halo(path):
             continue
         k = {2: 1.5, 3: 2.2, 4.01: 3.0}[h]
         lv = {2: 0.45, 3: 0.3, 4.01: 0.22}[h]
-        amp = c.o(c.ex(f"{lv} * pow(min(1, $v1 * (0.4 + $v2 * 1.6)), {k} - $v2)", [ebi, p4i]))
+        amp = c.o(c.ex(f"{lv * 2} * $v3 * pow(min(1, $v1 * (0.4 + $v2 * 1.6)), {k} - $v2)", [ebi, p4i, p5i]))
         parts.append(mul(e, o, amp, x, 290))
     s = add(e, add(e, parts[0], parts[1], 20, 330), add(e, parts[2], parts[3], 280, 330), 20, 360)
     # noise through two resonators at 2f and 3.01f (centre rises a little with breath and timbre)
@@ -273,7 +317,7 @@ def under(path):
                         enumerate(("$1-p1~", "$1-p2~", "$1-p3~", "eng-bamt~")))
     eb = mul(e, env, bamt, 650, 80)
     c = Ctl(e, 300, 100)                                # pitch -> Hz at sr/8
-    f0 = c.f(c.freq(pl))
+    f0 = c.f(c.freq(pl, c.pmod(env)))
     octm = chain(e, e.obj("r $1-p4", 300, 130), ["expr pow(0.5, int(min($f1, 0.999) * 3))"], 300, 155)
     f = e.obj("*~ 1", 20, 180)
     e.c(f0, 0, f, 0)
@@ -290,10 +334,11 @@ def under(path):
         w = {2: "$v1 * 0.9 + $v2 * 0.2", 3: "$v1 * $v2 * 0.9", 4: "$v1 * $v1 * 0.7 * (0.3 + $v2)"}[d]
         subs.append(mul(e, o, ex(e, w, [p1, eb], x, 265), x, 295))
     s = add(e, add(e, subs[0], subs[1], 20, 330), add(e, subs[2], subs[3], 280, 330), 20, 360)
-    drv = ex(e, "0.8 + $v1 * 5 + $v2 * 3", [p2, eb], 400, 360)
+    drv = ex(e, "0.8 + $v1 * 5 + $v2 * $v3 * 6", [p2, eb, pk(e, 6)], 400, 360)   # BrDrive (3)
     sat = softclip(e, mul(e, s, drv, 20, 390), 20, 415)
     cut = ex(e, "min(6000, $v1 * (2 + $v2 * 14 + $v3 * 10 + $v4 * 3))", [f, p3, eb, tb], 400, 520)
     vcf = e.obj("vcf~ 1.2", 20, 560)
+    e.c(pctl(e, 5, "max(1, 1.2 * pow(3, $f1 * 2 - 1))"), 0, vcf, 2)   # Reso: Q 1 .. 3.6
     e.c(sat, 0, vcf, 0)
     e.c(cut, 0, vcf, 1)
     body = mul(e, half, r(e, "eng-body~", 400, 585), 300, 610)
@@ -319,7 +364,7 @@ def velvet(path):
     # slow per-voice drift that deepens with breath (noise at 1/8 of the rate: x 1/sqrt(8) for the same depth)
     drift = mul(cs, chain(cs, cs.obj("noise~", 450, 80), ["lop~ 0.7", "*~ 2.1213"], 450, 105),
                 chain(cs, ebi, ["*~ 0.05", "+~ 0.01"], 550, 105), 450, 160)
-    fi = c.freq(pl, drift)
+    fi = c.freq(pl, c.pmod(env, drift))
     nn = c.f(c.ex("$v1 / max(1, $v2)", [c.i(r(e, "eng-sawk", 150, 180)), fi]))   # sr / (2.5 f)
     df = c.ex("$v1 * ($v2 * $v2 * 0.018 + $v3 * 0.005)", [fi, c.i(p2), ebi])
     f = c.f(fi)
@@ -336,11 +381,15 @@ def velvet(path):
     mix = chain(e, add(e, mix, sub, 20, 380), ["*~ 0.4"], 20, 405)
     warm = ex(e, "1 + $v1 * 1.5 + $v2 * 0.6", [p4, eb], 300, 405)
     sat = softclip(e, mul(e, mix, warm, 20, 430), 20, 455)
-    cut = c.o(c.ex("min(6500, mtof(30 + $v1 * 70 + $v2 * 40 + ($v3 - 0.5) * 24))", [c.i(p1), ebi, c.i(tb)]))
+    cut = c.o(c.ex("min(6500, mtof(30 + $v1 * 70 + $v2 * $v4 * 80 + ($v3 - 0.5) * 24))",
+                   [c.i(p1), ebi, c.i(tb), c.i(pk(e, 6))]))                  # BrOpen (40)
+    rq = pctl(e, 5, "max(1, 1.3 * pow(3, $f1 * 2 - 1))")                  # Reso: Q 1 .. 3.9
     v1 = e.obj("vcf~ 1.3", 20, 600)
+    e.c(rq, 0, v1, 2)
     e.c(sat, 0, v1, 0)
     e.c(cut, 0, v1, 1)
     v2 = e.obj("vcf~ 1.3", 20, 640)
+    e.c(rq, 0, v2, 2)
     e.c(v1, 1, v2, 0)
     e.c(cut, 0, v2, 1)
     out = e.obj("*~ 1", 20, 680)
@@ -377,7 +426,10 @@ def steel(path):
     p1, p2, p3, p4, bamt = (e.obj(f"r~ {n}", 650 + i * 90, 30) for i, n in
                             enumerate(("$1-p1~", "$1-p2~", "$1-p3~", "$1-p4~", "eng-bamt~")))
     eb = mul(e, env, bamt, 650, 80)
-    f = chain(e, add(e, pl, e.obj("r~ eng-vib", 100, 105), 20, 130), ["mtof~", "clip~ 30 2700"], 20, 155)
+    c = Ctl(e, 150, 130)                                # PLAY2's Drift and Bend, at sr/8
+    pm = c.f(c.pmod(env))
+    f = chain(e, add(e, add(e, pl, e.obj("r~ eng-vib", 100, 105), 20, 130), pm, 20, 142), ["mtof~", "clip~ 30 2700"],
+              20, 155)
     per = ex(e, "1000 / $v1", [f], 20, 205)          # period, ms
     # filter coefficients: damping d (darker = more), dispersion a (steel stiffness)
     dmp = ex(e, "min(0.95, max(0.02, 0.08 + (1 - $v1) * 0.75 - $v2 * 0.3 - ($v3 - 0.5) * 0.2))", [p1, eb, tb], 300, 205)
@@ -390,8 +442,9 @@ def steel(path):
     g = ex(e, "exp(-6.9078 * $v1 / 1000 / $v2) / (1 + $v3)", [per, t60, dmp], 650, 260)
     # excitation: the breath bow (band-passed noise), stronger as you blow harder
     nz = e.obj("noise~", 850, 300)
-    bow = ex(e, "($v1 * 0.5 + $v1 * $v1 * 0.5) * 0.03", [eb], 1000, 330)
+    bow = ex(e, "($v1 * 0.5 + $v1 * $v1 * 0.5) * 0.06 * $v2", [eb, pk(e, 5)], 1000, 330)   # Bow (0.03)
     exc = chain(e, mul(e, nz, bow, 1000, 360), ["bp~ 800 1"], 1000, 385)
+    e.c(pctl(e, 6, "800 * pow(4, $f1 * 2 - 1)"), 0, exc, 1)                 # BowTone: 200 .. 3200 Hz
     pos = ex(e, "$v1 * (0.1 + $v2 * 0.12)", [per, p3], 450, 290)
     # the string, in 16-sample blocks so short (high) delays work
     s = Canvas("string", w=700, h=450)
@@ -443,17 +496,18 @@ def lyra(path):
                            "Breath: deeper cross-mod, sharper waves, wider beating, more drive. Knobs: Mod, Sharp, Detune, Drive")
     p1, p2, p3, p4, bamt = (r(e, n, 650 + i * 90, 30) for i, n in
                             enumerate(("$1-p1~", "$1-p2~", "$1-p3~", "$1-p4~", "eng-bamt~")))
-    es = chain(e, env, ["lop~ 6"], 300, 80)             # Lyra-like soft swell
+    es = chain(e, env, ["lop~ 6"], 300, 80)             # Lyra-like soft swell (Swell: 24 .. 1.5 Hz)
+    e.c(pctl(e, 5, "6 * pow(4, 1 - $f1 * 2)"), 0, es, 1)
     eb = mul(e, es, bamt, 650, 80)
     c = Ctl(e, 300, 100)                                # drift and the two frequencies at sr/8
     cs, ebi = c.s, c.i(eb)
     # slow random drift per voice (the original's vibrato source; noise at 1/8 of the rate: x 1/sqrt(8))
     drift = mul(cs, chain(cs, cs.obj("noise~", 450, 80), ["lop~ 0.5", "*~ 2.8284"], 450, 105),
                 chain(cs, ebi, ["*~ 0.06", "+~ 0.02"], 550, 105), 450, 160)
-    fi = c.freq(pl, drift)
+    fi = c.freq(pl, c.pmod(env, drift))
     f = c.f(fi)
     fb = c.f(c.ex("$v1 * (1 + $v2 * $v2 * 0.012 + $v3 * 0.004)", [fi, c.i(p3), ebi]))
-    m = ex(e, "$v1 * $v1 * 1.4 + $v2 * 0.9", [p1, eb], 400, 180)      # cross-mod index
+    m = ex(e, "$v1 * $v1 * 1.4 + $v2 * $v3 * 1.8", [p1, eb, pk(e, 6)], 400, 180)   # cross-mod index (BrMod: 0.9)
     # phase modulation each way (keeps the pitch steady); B hears A from the previous block
     aprev = e.obj("delread~ $0-a 0", 400, 230)
     phb = chain(e, fb, ["phasor~"], 250, 260)
@@ -520,7 +574,8 @@ def feral(path):
                1100, 65)
     tg = chain(cs, tc, ["expr 1 - $f1"], 1200, 115, outlet=0)
     # puff: how fast breath is rising (differentiator, rectified, held ~30 ms)
-    dv = chain(cs, lvi, ["rzero~ 1", "clip~ 0 1", f"*~ {500 / D}"], 300, 95)
+    dv = mul(cs, chain(cs, lvi, ["rzero~ 1", "clip~ 0 1"], 300, 95), chain(cs, c.i(pk(e, 5)), [f"*~ {1000 / D}"], 380, 95),
+             300, 145)                                    # Puff: sensitivity (x 2 Puff)
     puffi = chain(cs, dv, [f"rpole~ {0.9993 ** D:.8f}", f"*~ {1 - 0.9993 ** D:.8f}", "clip~ 0 1"], 300, 170)
     puff = c.o(puffi)
     # wander: sample-and-hold random steps, smoothed
@@ -531,7 +586,7 @@ def feral(path):
     # pitch (MIDI) -> Hz: wander, puffs push sharp, host vibrato
     m = add(cs, add(cs, c.i(pl), c.i(e.obj("r~ eng-vib", 120, 95)), 20, 120),
             add(cs, wd, chain(cs, puffi, ["*~ 0.35"], 200, 200), 200, 225), 20, 250)
-    hzi = chain(cs, m, ["mtof~", "clip~ 1 6000"], 20, 275)
+    hzi = chain(cs, add(cs, m, c.pmod(lv), 20, 262), ["mtof~", "clip~ 1 6000"], 20, 275)
     hz = c.f(hzi)
     bro = mul(e, lv, chain(e, bamt, ["*~ 0.65", "+~ 0.35"], 420, 300), 330, 325)   # breath, scaled by Breath>Tone
     ph = e.obj("phasor~", 20, 325)
@@ -573,7 +628,7 @@ def feral(path):
     # crackle: sparse clicks while puffing (noise above a threshold that drops with the puff), a little breath hiss
     nz = e.obj("noise~", 900, 600)
     hit = chain(e, add(e, nz, chain(e, puff, ["*~ 0.06", "-~ 0.985"], 1000, 625), 900, 650), ["*~ 1e+06", "clip~ 0 1"], 900, 675)
-    crk = add(e, mul(e, hit, chain(e, puff, ["*~ 1.2"], 1000, 700), 900, 725), mul(e, mul(e, nz, lv, 1100, 650), e.obj("sig~ 0.08", 1150, 675), 1100, 700), 900, 750)
+    crk = add(e, mul(e, hit, chain(e, puff, ["*~ 1.2"], 1000, 700), 900, 725), mul(e, mul(e, nz, lv, 1100, 650), chain(e, pk(e, 6), ["*~ 0.16"], 1150, 675), 1100, 700), 900, 750)
     pre = add(e, mix, crk, 20, 780)
     # asymmetric diode clipper (even harmonics): y / (1 + 1.4|y| - 0.4y)  =  y/(1+y) above 0, y/(1+1.8|y|) below
     drv = ex(e, "$v1 * $v1 * 7 + 1 + $v2 * 2 + $v3 * 5", [k2, bro, puff], 220, 805)
@@ -643,6 +698,7 @@ def build(out_dir):
     for name, (fn, names, defaults) in ENGINES.items():
         fn(os.path.join(ed, name + ".pd"))
         with open(os.path.join(ed, name + ".txt"), "w") as fh:
-            fh.write(f"{names};\n{defaults};\n")
+            n2, d2 = P2[name]
+            fh.write(f"{names} {n2} Drift Bend;\n{defaults} {d2} 0 0.5;\n")
     with open(os.path.join(ed, "README.txt"), "w") as fh:
         fh.write(CONTRACT)
