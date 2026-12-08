@@ -1,576 +1,792 @@
 Tunings in this folder and its subfolders (holes 1-12, left to right; middle C = C4 = MIDI 60)
 
-1 Richter / Richter Low G
+01 Richter / Richter Low G
   blow            D2   G2   B2   D3   G3   B3   D4   G4   B4   D5   G5   B5
   draw            E2   A2   D3  Gb3   A3   C4   E4  Gb4   A4   C5   E5  Gb5
   blow+slider     D3   G3   B3   D4   G4   B4   D5   G5   B5   D6   G6   B6
   draw+slider     E3   A3   D4  Gb4   A4   C5   E5  Gb5   A5   C6   E6  Gb6
 
-1 Richter / Richter Low Ab
+01 Richter / Richter Low Ab
   blow           Eb2  Ab2   C3  Eb3  Ab3   C4  Eb4  Ab4   C5  Eb5  Ab5   C6
   draw            F2  Bb2  Eb3   G3  Bb3  Db4   F4   G4  Bb4  Db5   F5   G5
   blow+slider    Eb3  Ab3   C4  Eb4  Ab4   C5  Eb5  Ab5   C6  Eb6  Ab6   C7
   draw+slider     F3  Bb3  Eb4   G4  Bb4  Db5   F5   G5  Bb5  Db6   F6   G6
 
-1 Richter / Richter Low A
+01 Richter / Richter Low A
   blow            E2   A2  Db3   E3   A3  Db4   E4   A4  Db5   E5   A5  Db6
   draw           Gb2   B2   E3  Ab3   B3   D4  Gb4  Ab4   B4   D5  Gb5  Ab5
   blow+slider     E3   A3  Db4   E4   A4  Db5   E5   A5  Db6   E6   A6  Db7
   draw+slider    Gb3   B3   E4  Ab4   B4   D5  Gb5  Ab5   B5   D6  Gb6  Ab6
 
-1 Richter / Richter Low Bb
+01 Richter / Richter Low Bb
   blow            F2  Bb2   D3   F3  Bb3   D4   F4  Bb4   D5   F5  Bb5   D6
   draw            G2   C3   F3   A3   C4  Eb4   G4   A4   C5  Eb5   G5   A5
   blow+slider     F3  Bb3   D4   F4  Bb4   D5   F5  Bb5   D6   F6  Bb6   D7
   draw+slider     G3   C4   F4   A4   C5  Eb5   G5   A5   C6  Eb6   G6   A6
 
-1 Richter / Richter Low B
+01 Richter / Richter Low B
   blow           Gb2   B2  Eb3  Gb3   B3  Eb4  Gb4   B4  Eb5  Gb5   B5  Eb6
   draw           Ab2  Db3  Gb3  Bb3  Db4   E4  Ab4  Bb4  Db5   E5  Ab5  Bb5
   blow+slider    Gb3   B3  Eb4  Gb4   B4  Eb5  Gb5   B5  Eb6  Gb6   B6  Eb7
   draw+slider    Ab3  Db4  Gb4  Bb4  Db5   E5  Ab5  Bb5  Db6   E6  Ab6  Bb6
 
-1 Richter / Richter Low C
+01 Richter / Richter Low C
   blow            G2   C3   E3   G3   C4   E4   G4   C5   E5   G5   C6   E6
   draw            A2   D3   G3   B3   D4   F4   A4   B4   D5   F5   A5   B5
   blow+slider     G3   C4   E4   G4   C5   E5   G5   C6   E6   G6   C7   E7
   draw+slider     A3   D4   G4   B4   D5   F5   A5   B5   D6   F6   A6   B6
 
-1 Richter / Richter Low Db
+01 Richter / Richter Low Db
   blow           Ab2  Db3   F3  Ab3  Db4   F4  Ab4  Db5   F5  Ab5  Db6   F6
   draw           Bb2  Eb3  Ab3   C4  Eb4  Gb4  Bb4   C5  Eb5  Gb5  Bb5   C6
   blow+slider    Ab3  Db4   F4  Ab4  Db5   F5  Ab5  Db6   F6  Ab6  Db7   F7
   draw+slider    Bb3  Eb4  Ab4   C5  Eb5  Gb5  Bb5   C6  Eb6  Gb6  Bb6   C7
 
-1 Richter / Richter Low D
+01 Richter / Richter Low D
   blow            A2   D3  Gb3   A3   D4  Gb4   A4   D5  Gb5   A5   D6  Gb6
   draw            B2   E3   A3  Db4   E4   G4   B4  Db5   E5   G5   B5  Db6
   blow+slider     A3   D4  Gb4   A4   D5  Gb5   A5   D6  Gb6   A6   D7  Gb7
   draw+slider     B3   E4   A4  Db5   E5   G5   B5  Db6   E6   G6   B6  Db7
 
-1 Richter / Richter Low Eb
+01 Richter / Richter Low Eb
   blow           Bb2  Eb3   G3  Bb3  Eb4   G4  Bb4  Eb5   G5  Bb5  Eb6   G6
   draw            C3   F3  Bb3   D4   F4  Ab4   C5   D5   F5  Ab5   C6   D6
   blow+slider    Bb3  Eb4   G4  Bb4  Eb5   G5  Bb5  Eb6   G6  Bb6  Eb7   G7
   draw+slider     C4   F4  Bb4   D5   F5  Ab5   C6   D6   F6  Ab6   C7   D7
 
-1 Richter / Richter Low E
+01 Richter / Richter Low E
   blow            B2   E3  Ab3   B3   E4  Ab4   B4   E5  Ab5   B5   E6  Ab6
   draw           Db3  Gb3   B3  Eb4  Gb4   A4  Db5  Eb5  Gb5   A5  Db6  Eb6
   blow+slider     B3   E4  Ab4   B4   E5  Ab5   B5   E6  Ab6   B6   E7  Ab7
   draw+slider    Db4  Gb4   B4  Eb5  Gb5   A5  Db6  Eb6  Gb6   A6  Db7  Eb7
 
-1 Richter / Richter Low F
+01 Richter / Richter Low F
   blow            C3   F3   A3   C4   F4   A4   C5   F5   A5   C6   F6   A6
   draw            D3   G3   C4   E4   G4  Bb4   D5   E5   G5  Bb5   D6   E6
   blow+slider     C4   F4   A4   C5   F5   A5   C6   F6   A6   C7   F7   A7
   draw+slider     D4   G4   C5   E5   G5  Bb5   D6   E6   G6  Bb6   D7   E7
 
-1 Richter / Richter Low F#
+01 Richter / Richter Low F#
   blow           Db3  Gb3  Bb3  Db4  Gb4  Bb4  Db5  Gb5  Bb5  Db6  Gb6  Bb6
   draw           Eb3  Ab3  Db4   F4  Ab4   B4  Eb5   F5  Ab5   B5  Eb6   F6
   blow+slider    Db4  Gb4  Bb4  Db5  Gb5  Bb5  Db6  Gb6  Bb6  Db7  Gb7  Bb7
   draw+slider    Eb4  Ab4  Db5   F5  Ab5   B5  Eb6   F6  Ab6   B6  Eb7   F7
 
-2 Richter Alt / Country G
+02 Richter Alt / Country G
   blow            D2   G2   B2   D3   G3   B3   D4   G4   B4   D5   G5   B5
   draw            E2   A2   D3  Gb3   A3  Db4   E4  Gb4   A4   C5   E5  Gb5
   blow+slider     D3   G3   B3   D4   G4   B4   D5   G5   B5   D6   G6   B6
   draw+slider     E3   A3   D4  Gb4   A4  Db5   E5  Gb5   A5   C6   E6  Gb6
 
-2 Richter Alt / Country A
+02 Richter Alt / Country A
   blow            E2   A2  Db3   E3   A3  Db4   E4   A4  Db5   E5   A5  Db6
   draw           Gb2   B2   E3  Ab3   B3  Eb4  Gb4  Ab4   B4   D5  Gb5  Ab5
   blow+slider     E3   A3  Db4   E4   A4  Db5   E5   A5  Db6   E6   A6  Db7
   draw+slider    Gb3   B3   E4  Ab4   B4  Eb5  Gb5  Ab5   B5   D6  Gb6  Ab6
 
-2 Richter Alt / Country C
+02 Richter Alt / Country C
   blow            G2   C3   E3   G3   C4   E4   G4   C5   E5   G5   C6   E6
   draw            A2   D3   G3   B3   D4  Gb4   A4   B4   D5   F5   A5   B5
   blow+slider     G3   C4   E4   G4   C5   E5   G5   C6   E6   G6   C7   E7
   draw+slider     A3   D4   G4   B4   D5  Gb5   A5   B5   D6   F6   A6   B6
 
-2 Richter Alt / Country D
+02 Richter Alt / Country D
   blow            A2   D3  Gb3   A3   D4  Gb4   A4   D5  Gb5   A5   D6  Gb6
   draw            B2   E3   A3  Db4   E4  Ab4   B4  Db5   E5   G5   B5  Db6
   blow+slider     A3   D4  Gb4   A4   D5  Gb5   A5   D6  Gb6   A6   D7  Gb7
   draw+slider     B3   E4   A4  Db5   E5  Ab5   B5  Db6   E6   G6   B6  Db7
 
-2 Richter Alt / Country E
+02 Richter Alt / Country E
   blow            B2   E3  Ab3   B3   E4  Ab4   B4   E5  Ab5   B5   E6  Ab6
   draw           Db3  Gb3   B3  Eb4  Gb4  Bb4  Db5  Eb5  Gb5   A5  Db6  Eb6
   blow+slider     B3   E4  Ab4   B4   E5  Ab5   B5   E6  Ab6   B6   E7  Ab7
   draw+slider    Db4  Gb4   B4  Eb5  Gb5  Bb5  Db6  Eb6  Gb6   A6  Db7  Eb7
 
-2 Richter Alt / Country F
+02 Richter Alt / Country F
   blow            C3   F3   A3   C4   F4   A4   C5   F5   A5   C6   F6   A6
   draw            D3   G3   C4   E4   G4   B4   D5   E5   G5  Bb5   D6   E6
   blow+slider     C4   F4   A4   C5   F5   A5   C6   F6   A6   C7   F7   A7
   draw+slider     D4   G4   C5   E5   G5   B5   D6   E6   G6  Bb6   D7   E7
 
-2 Richter Alt / Harmonic Minor G
+02 Richter Alt / Harmonic Minor G
   blow            D2   G2  Bb2   D3   G3  Bb3   D4   G4  Bb4   D5   G5  Bb5
   draw           Eb2   A2   D3  Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5  Gb5
   blow+slider     D3   G3  Bb3   D4   G4  Bb4   D5   G5  Bb5   D6   G6  Bb6
   draw+slider    Eb3   A3   D4  Gb4   A4   C5  Eb5  Gb5   A5   C6  Eb6  Gb6
 
-2 Richter Alt / Harmonic Minor A
+02 Richter Alt / Harmonic Minor A
   blow            E2   A2   C3   E3   A3   C4   E4   A4   C5   E5   A5   C6
   draw            F2   B2   E3  Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5
   blow+slider     E3   A3   C4   E4   A4   C5   E5   A5   C6   E6   A6   C7
   draw+slider     F3   B3   E4  Ab4   B4   D5   F5  Ab5   B5   D6   F6  Ab6
 
-2 Richter Alt / Harmonic Minor C
+02 Richter Alt / Harmonic Minor C
   blow            G2   C3  Eb3   G3   C4  Eb4   G4   C5  Eb5   G5   C6  Eb6
   draw           Ab2   D3   G3   B3   D4   F4  Ab4   B4   D5   F5  Ab5   B5
   blow+slider     G3   C4  Eb4   G4   C5  Eb5   G5   C6  Eb6   G6   C7  Eb7
   draw+slider    Ab3   D4   G4   B4   D5   F5  Ab5   B5   D6   F6  Ab6   B6
 
-2 Richter Alt / Harmonic Minor D
+02 Richter Alt / Harmonic Minor D
   blow            A2   D3   F3   A3   D4   F4   A4   D5   F5   A5   D6   F6
   draw           Bb2   E3   A3  Db4   E4   G4  Bb4  Db5   E5   G5  Bb5  Db6
   blow+slider     A3   D4   F4   A4   D5   F5   A5   D6   F6   A6   D7   F7
   draw+slider    Bb3   E4   A4  Db5   E5   G5  Bb5  Db6   E6   G6  Bb6  Db7
 
-2 Richter Alt / Harmonic Minor E
+02 Richter Alt / Harmonic Minor E
   blow            B2   E3   G3   B3   E4   G4   B4   E5   G5   B5   E6   G6
   draw            C3  Gb3   B3  Eb4  Gb4   A4   C5  Eb5  Gb5   A5   C6  Eb6
   blow+slider     B3   E4   G4   B4   E5   G5   B5   E6   G6   B6   E7   G7
   draw+slider     C4  Gb4   B4  Eb5  Gb5   A5   C6  Eb6  Gb6   A6   C7  Eb7
 
-2 Richter Alt / Harmonic Minor F
+02 Richter Alt / Harmonic Minor F
   blow            C3   F3  Ab3   C4   F4  Ab4   C5   F5  Ab5   C6   F6  Ab6
   draw           Db3   G3   C4   E4   G4  Bb4  Db5   E5   G5  Bb5  Db6   E6
   blow+slider     C4   F4  Ab4   C5   F5  Ab5   C6   F6  Ab6   C7   F7  Ab7
   draw+slider    Db4   G4   C5   E5   G5  Bb5  Db6   E6   G6  Bb6  Db7   E7
 
-2 Richter Alt / Natural Minor G
+02 Richter Alt / Natural Minor G
   blow            G2   C3  Eb3   G3   C4  Eb4   G4   C5  Eb5   G5   C6  Eb6
   draw            A2   D3   G3  Bb3   D4   F4   A4  Bb4   D5   F5   A5  Bb5
   blow+slider     G3   C4  Eb4   G4   C5  Eb5   G5   C6  Eb6   G6   C7  Eb7
   draw+slider     A3   D4   G4  Bb4   D5   F5   A5  Bb5   D6   F6   A6  Bb6
 
-2 Richter Alt / Melody Maker G
+02 Richter Alt / Melody Maker G
   blow            G2   C3   E3   A3   C4   E4   G4   C5   E5   G5   C6   E6
   draw            A2   D3   G3   B3   D4  Gb4   A4   B4   D5  Gb5   A5   B5
   blow+slider     G3   C4   E4   A4   C5   E5   G5   C6   E6   G6   C7   E7
   draw+slider     A3   D4   G4   B4   D5  Gb5   A5   B5   D6  Gb6   A6   B6
 
-2 Richter Alt / Natural Minor A
+02 Richter Alt / Natural Minor A
   blow            A2   D3   F3   A3   D4   F4   A4   D5   F5   A5   D6   F6
   draw            B2   E3   A3   C4   E4   G4   B4   C5   E5   G5   B5   C6
   blow+slider     A3   D4   F4   A4   D5   F5   A5   D6   F6   A6   D7   F7
   draw+slider     B3   E4   A4   C5   E5   G5   B5   C6   E6   G6   B6   C7
 
-2 Richter Alt / Melody Maker A
+02 Richter Alt / Melody Maker A
   blow            A2   D3  Gb3   B3   D4  Gb4   A4   D5  Gb5   A5   D6  Gb6
   draw            B2   E3   A3  Db4   E4  Ab4   B4  Db5   E5  Ab5   B5  Db6
   blow+slider     A3   D4  Gb4   B4   D5  Gb5   A5   D6  Gb6   A6   D7  Gb7
   draw+slider     B3   E4   A4  Db5   E5  Ab5   B5  Db6   E6  Ab6   B6  Db7
 
-2 Richter Alt / Natural Minor C
+02 Richter Alt / Natural Minor C
   blow            C3   F3  Ab3   C4   F4  Ab4   C5   F5  Ab5   C6   F6  Ab6
   draw            D3   G3   C4  Eb4   G4  Bb4   D5  Eb5   G5  Bb5   D6  Eb6
   blow+slider     C4   F4  Ab4   C5   F5  Ab5   C6   F6  Ab6   C7   F7  Ab7
   draw+slider     D4   G4   C5  Eb5   G5  Bb5   D6  Eb6   G6  Bb6   D7  Eb7
 
-2 Richter Alt / Melody Maker C
+02 Richter Alt / Melody Maker C
   blow            C3   F3   A3   D4   F4   A4   C5   F5   A5   C6   F6   A6
   draw            D3   G3   C4   E4   G4   B4   D5   E5   G5   B5   D6   E6
   blow+slider     C4   F4   A4   D5   F5   A5   C6   F6   A6   C7   F7   A7
   draw+slider     D4   G4   C5   E5   G5   B5   D6   E6   G6   B6   D7   E7
 
-2 Richter Alt / Natural Minor D
+02 Richter Alt / Natural Minor D
   blow            D3   G3  Bb3   D4   G4  Bb4   D5   G5  Bb5   D6   G6  Bb6
   draw            E3   A3   D4   F4   A4   C5   E5   F5   A5   C6   E6   F6
   blow+slider     D4   G4  Bb4   D5   G5  Bb5   D6   G6  Bb6   D7   G7  Bb7
   draw+slider     E4   A4   D5   F5   A5   C6   E6   F6   A6   C7   E7   F7
 
-2 Richter Alt / Melody Maker D
+02 Richter Alt / Melody Maker D
   blow            D3   G3   B3   E4   G4   B4   D5   G5   B5   D6   G6   B6
   draw            E3   A3   D4  Gb4   A4  Db5   E5  Gb5   A5  Db6   E6  Gb6
   blow+slider     D4   G4   B4   E5   G5   B5   D6   G6   B6   D7   G7   B7
   draw+slider     E4   A4   D5  Gb5   A5  Db6   E6  Gb6   A6  Db7   E7  Gb7
 
-2 Richter Alt / Natural Minor E
+02 Richter Alt / Natural Minor E
   blow            E3   A3   C4   E4   A4   C5   E5   A5   C6   E6   A6   C7
   draw           Gb3   B3   E4   G4   B4   D5  Gb5   G5   B5   D6  Gb6   G6
   blow+slider     E4   A4   C5   E5   A5   C6   E6   A6   C7   E7   A7   C8
   draw+slider    Gb4   B4   E5   G5   B5   D6  Gb6   G6   B6   D7  Gb7   G7
 
-2 Richter Alt / Melody Maker E
+02 Richter Alt / Melody Maker E
   blow            E3   A3  Db4  Gb4   A4  Db5   E5   A5  Db6   E6   A6  Db7
   draw           Gb3   B3   E4  Ab4   B4  Eb5  Gb5  Ab5   B5  Eb6  Gb6  Ab6
   blow+slider     E4   A4  Db5  Gb5   A5  Db6   E6   A6  Db7   E7   A7  Db8
   draw+slider    Gb4   B4   E5  Ab5   B5  Eb6  Gb6  Ab6   B6  Eb7  Gb7  Ab7
 
-2 Richter Alt / Natural Minor F
+02 Richter Alt / Natural Minor F
   blow            F3  Bb3  Db4   F4  Bb4  Db5   F5  Bb5  Db6   F6  Bb6  Db7
   draw            G3   C4   F4  Ab4   C5  Eb5   G5  Ab5   C6  Eb6   G6  Ab6
   blow+slider     F4  Bb4  Db5   F5  Bb5  Db6   F6  Bb6  Db7   F7  Bb7  Db8
   draw+slider     G4   C5   F5  Ab5   C6  Eb6   G6  Ab6   C7  Eb7   G7  Ab7
 
-2 Richter Alt / Melody Maker F
+02 Richter Alt / Melody Maker F
   blow            F3  Bb3   D4   G4  Bb4   D5   F5  Bb5   D6   F6  Bb6   D7
   draw            G3   C4   F4   A4   C5   E5   G5   A5   C6   E6   G6   A6
   blow+slider     F4  Bb4   D5   G5  Bb5   D6   F6  Bb6   D7   F7  Bb7   D8
   draw+slider     G4   C5   F5   A5   C6   E6   G6   A6   C7   E7   G7   A7
 
-3 Irish / Paddy Richter G
+02 Richter Alt / PowerBender G
+  blow            D2   G2   B2   D3   G3   A3   C4   E4   G4   B4   E5   B5
+  draw            E2   A2   D3  Gb3   A3   B3   D4  Gb4   A4   D5   G5   A5
+  blow+slider     D3   G3   B3   D4   G4   A4   C5   E5   G5   B5   E6   B6
+  draw+slider     E3   A3   D4  Gb4   A4   B4   D5  Gb5   A5   D6   G6   A6
+
+02 Richter Alt / PowerBender A
+  blow            E2   A2  Db3   E3   A3   B3   D4  Gb4   A4  Db5  Gb5  Db6
+  draw           Gb2   B2   E3  Ab3   B3  Db4   E4  Ab4   B4   E5   A5   B5
+  blow+slider     E3   A3  Db4   E4   A4   B4   D5  Gb5   A5  Db6  Gb6  Db7
+  draw+slider    Gb3   B3   E4  Ab4   B4  Db5   E5  Ab5   B5   E6   A6   B6
+
+02 Richter Alt / PowerBender C
+  blow            G2   C3   E3   G3   C4   D4   F4   A4   C5   E5   A5   E6
+  draw            A2   D3   G3   B3   D4   E4   G4   B4   D5   G5   C6   D6
+  blow+slider     G3   C4   E4   G4   C5   D5   F5   A5   C6   E6   A6   E7
+  draw+slider     A3   D4   G4   B4   D5   E5   G5   B5   D6   G6   C7   D7
+
+02 Richter Alt / PowerBender D
+  blow            A2   D3  Gb3   A3   D4   E4   G4   B4   D5  Gb5   B5  Gb6
+  draw            B2   E3   A3  Db4   E4  Gb4   A4  Db5   E5   A5   D6   E6
+  blow+slider     A3   D4  Gb4   A4   D5   E5   G5   B5   D6  Gb6   B6  Gb7
+  draw+slider     B3   E4   A4  Db5   E5  Gb5   A5  Db6   E6   A6   D7   E7
+
+02 Richter Alt / PowerBender E
+  blow            B2   E3  Ab3   B3   E4  Gb4   A4  Db5   E5  Ab5  Db6  Ab6
+  draw           Db3  Gb3   B3  Eb4  Gb4  Ab4   B4  Eb5  Gb5   B5   E6  Gb6
+  blow+slider     B3   E4  Ab4   B4   E5  Gb5   A5  Db6   E6  Ab6  Db7  Ab7
+  draw+slider    Db4  Gb4   B4  Eb5  Gb5  Ab5   B5  Eb6  Gb6   B6   E7  Gb7
+
+02 Richter Alt / PowerBender F
+  blow            C3   F3   A3   C4   F4   G4  Bb4   D5   F5   A5   D6   A6
+  draw            D3   G3   C4   E4   G4   A4   C5   E5   G5   C6   F6   G6
+  blow+slider     C4   F4   A4   C5   F5   G5  Bb5   D6   F6   A6   D7   A7
+  draw+slider     D4   G4   C5   E5   G5   A5   C6   E6   G6   C7   F7   G7
+
+02 Richter Alt / PowerDraw G
+  blow            B1   D2   G2   B2   D3   G3   B3   D4   E4   G4   B4   E5
+  draw            D2  Gb2   A2   D3  Gb3   A3   C4   E4  Gb4   A4   D5   G5
+  blow+slider     B2   D3   G3   B3   D4   G4   B4   D5   E5   G5   B5   E6
+  draw+slider     D3  Gb3   A3   D4  Gb4   A4   C5   E5  Gb5   A5   D6   G6
+
+02 Richter Alt / PowerDraw A
+  blow           Db2   E2   A2  Db3   E3   A3  Db4   E4  Gb4   A4  Db5  Gb5
+  draw            E2  Ab2   B2   E3  Ab3   B3   D4  Gb4  Ab4   B4   E5   A5
+  blow+slider    Db3   E3   A3  Db4   E4   A4  Db5   E5  Gb5   A5  Db6  Gb6
+  draw+slider     E3  Ab3   B3   E4  Ab4   B4   D5  Gb5  Ab5   B5   E6   A6
+
+02 Richter Alt / PowerDraw C
+  blow            E2   G2   C3   E3   G3   C4   E4   G4   A4   C5   E5   A5
+  draw            G2   B2   D3   G3   B3   D4   F4   A4   B4   D5   G5   C6
+  blow+slider     E3   G3   C4   E4   G4   C5   E5   G5   A5   C6   E6   A6
+  draw+slider     G3   B3   D4   G4   B4   D5   F5   A5   B5   D6   G6   C7
+
+02 Richter Alt / PowerDraw D
+  blow           Gb2   A2   D3  Gb3   A3   D4  Gb4   A4   B4   D5  Gb5   B5
+  draw            A2  Db3   E3   A3  Db4   E4   G4   B4  Db5   E5   A5   D6
+  blow+slider    Gb3   A3   D4  Gb4   A4   D5  Gb5   A5   B5   D6  Gb6   B6
+  draw+slider     A3  Db4   E4   A4  Db5   E5   G5   B5  Db6   E6   A6   D7
+
+02 Richter Alt / PowerDraw E
+  blow           Ab2   B2   E3  Ab3   B3   E4  Ab4   B4  Db5   E5  Ab5  Db6
+  draw            B2  Eb3  Gb3   B3  Eb4  Gb4   A4  Db5  Eb5  Gb5   B5   E6
+  blow+slider    Ab3   B3   E4  Ab4   B4   E5  Ab5   B5  Db6   E6  Ab6  Db7
+  draw+slider     B3  Eb4  Gb4   B4  Eb5  Gb5   A5  Db6  Eb6  Gb6   B6   E7
+
+02 Richter Alt / PowerDraw F
+  blow            A2   C3   F3   A3   C4   F4   A4   C5   D5   F5   A5   D6
+  draw            C3   E3   G3   C4   E4   G4  Bb4   D5   E5   G5   C6   F6
+  blow+slider     A3   C4   F4   A4   C5   F5   A5   C6   D6   F6   A6   D7
+  draw+slider     C4   E4   G4   C5   E5   G5  Bb5   D6   E6   G6   C7   F7
+
+02 Richter Alt / Spiral G
+  blow            D2   F2   G2   B2   D3   F3   A3   C4   E4   G4   B4   D5
+  draw            E2   G2   A2   C3   E3   G3   B3   D4   F4   A4   C5   E5
+  blow+slider     D3   F3   G3   B3   D4   F4   A4   C5   E5   G5   B5   D6
+  draw+slider     E3   G3   A3   C4   E4   G4   B4   D5   F5   A5   C6   E6
+
+02 Richter Alt / Diminished G
+  blow           Db2   E2   G2  Bb2  Db3   E3   G3  Bb3  Db4   E4   G4  Bb4
+  draw           Eb2  Gb2   A2   C3  Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5
+  blow+slider    Db3   E3   G3  Bb3  Db4   E4   G4  Bb4  Db5   E5   G5  Bb5
+  draw+slider    Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5  Gb5   A5   C6
+
+02 Richter Alt / Spiral A
+  blow            E2   G2   A2  Db3   E3   G3   B3   D4  Gb4   A4  Db5   E5
+  draw           Gb2   A2   B2   D3  Gb3   A3  Db4   E4   G4   B4   D5  Gb5
+  blow+slider     E3   G3   A3  Db4   E4   G4   B4   D5  Gb5   A5  Db6   E6
+  draw+slider    Gb3   A3   B3   D4  Gb4   A4  Db5   E5   G5   B5   D6  Gb6
+
+02 Richter Alt / Diminished A
+  blow           Eb2  Gb2   A2   C3  Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5
+  draw            F2  Ab2   B2   D3   F3  Ab3   B3   D4   F4  Ab4   B4   D5
+  blow+slider    Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5  Gb5   A5   C6
+  draw+slider     F3  Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5   B5   D6
+
+02 Richter Alt / Spiral C
+  blow            G2  Bb2   C3   E3   G3  Bb3   D4   F4   A4   C5   E5   G5
+  draw            A2   C3   D3   F3   A3   C4   E4   G4  Bb4   D5   F5   A5
+  blow+slider     G3  Bb3   C4   E4   G4  Bb4   D5   F5   A5   C6   E6   G6
+  draw+slider     A3   C4   D4   F4   A4   C5   E5   G5  Bb5   D6   F6   A6
+
+02 Richter Alt / Diminished C
+  blow           Gb2   A2   C3  Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5
+  draw           Ab2   B2   D3   F3  Ab3   B3   D4   F4  Ab4   B4   D5   F5
+  blow+slider    Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5  Gb5   A5   C6  Eb6
+  draw+slider    Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5   B5   D6   F6
+
+02 Richter Alt / Spiral D
+  blow            A2   C3   D3  Gb3   A3   C4   E4   G4   B4   D5  Gb5   A5
+  draw            B2   D3   E3   G3   B3   D4  Gb4   A4   C5   E5   G5   B5
+  blow+slider     A3   C4   D4  Gb4   A4   C5   E5   G5   B5   D6  Gb6   A6
+  draw+slider     B3   D4   E4   G4   B4   D5  Gb5   A5   C6   E6   G6   B6
+
+02 Richter Alt / Diminished D
+  blow           Ab2   B2   D3   F3  Ab3   B3   D4   F4  Ab4   B4   D5   F5
+  draw           Bb2  Db3   E3   G3  Bb3  Db4   E4   G4  Bb4  Db5   E5   G5
+  blow+slider    Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5   B5   D6   F6
+  draw+slider    Bb3  Db4   E4   G4  Bb4  Db5   E5   G5  Bb5  Db6   E6   G6
+
+02 Richter Alt / Spiral E
+  blow            B2   D3   E3  Ab3   B3   D4  Gb4   A4  Db5   E5  Ab5   B5
+  draw           Db3   E3  Gb3   A3  Db4   E4  Ab4   B4   D5  Gb5   A5  Db6
+  blow+slider     B3   D4   E4  Ab4   B4   D5  Gb5   A5  Db6   E6  Ab6   B6
+  draw+slider    Db4   E4  Gb4   A4  Db5   E5  Ab5   B5   D6  Gb6   A6  Db7
+
+02 Richter Alt / Diminished E
+  blow           Bb2  Db3   E3   G3  Bb3  Db4   E4   G4  Bb4  Db5   E5   G5
+  draw            C3  Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5  Gb5   A5
+  blow+slider    Bb3  Db4   E4   G4  Bb4  Db5   E5   G5  Bb5  Db6   E6   G6
+  draw+slider     C4  Eb4  Gb4   A4   C5  Eb5  Gb5   A5   C6  Eb6  Gb6   A6
+
+02 Richter Alt / Spiral F
+  blow            C3  Eb3   F3   A3   C4  Eb4   G4  Bb4   D5   F5   A5   C6
+  draw            D3   F3   G3  Bb3   D4   F4   A4   C5  Eb5   G5  Bb5   D6
+  blow+slider     C4  Eb4   F4   A4   C5  Eb5   G5  Bb5   D6   F6   A6   C7
+  draw+slider     D4   F4   G4  Bb4   D5   F5   A5   C6  Eb6   G6  Bb6   D7
+
+02 Richter Alt / Diminished F
+  blow            B2   D3   F3  Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5
+  draw           Db3   E3   G3  Bb3  Db4   E4   G4  Bb4  Db5   E5   G5  Bb5
+  blow+slider     B3   D4   F4  Ab4   B4   D5   F5  Ab5   B5   D6   F6  Ab6
+  draw+slider    Db4   E4   G4  Bb4  Db5   E5   G5  Bb5  Db6   E6   G6  Bb6
+
+03 Irish / Paddy Richter G
   blow            D2   G2   B2   E3   G3   B3   D4   G4   B4   D5   G5   B5
   draw            E2   A2   D3  Gb3   A3   C4   E4  Gb4   A4   C5   E5  Gb5
   blow+slider     D3   G3   B3   E4   G4   B4   D5   G5   B5   D6   G6   B6
   draw+slider     E3   A3   D4  Gb4   A4   C5   E5  Gb5   A5   C6   E6  Gb6
 
-3 Irish / Paddy Richter A
+03 Irish / Paddy Richter A
   blow            E2   A2  Db3  Gb3   A3  Db4   E4   A4  Db5   E5   A5  Db6
   draw           Gb2   B2   E3  Ab3   B3   D4  Gb4  Ab4   B4   D5  Gb5  Ab5
   blow+slider     E3   A3  Db4  Gb4   A4  Db5   E5   A5  Db6   E6   A6  Db7
   draw+slider    Gb3   B3   E4  Ab4   B4   D5  Gb5  Ab5   B5   D6  Gb6  Ab6
 
-3 Irish / Paddy Richter Bb
+03 Irish / Paddy Richter Bb
   blow            F2  Bb2   D3   G3  Bb3   D4   F4  Bb4   D5   F5  Bb5   D6
   draw            G2   C3   F3   A3   C4  Eb4   G4   A4   C5  Eb5   G5   A5
   blow+slider     F3  Bb3   D4   G4  Bb4   D5   F5  Bb5   D6   F6  Bb6   D7
   draw+slider     G3   C4   F4   A4   C5  Eb5   G5   A5   C6  Eb6   G6   A6
 
-3 Irish / Paddy Richter C
+03 Irish / Paddy Richter C
   blow            G2   C3   E3   A3   C4   E4   G4   C5   E5   G5   C6   E6
   draw            A2   D3   G3   B3   D4   F4   A4   B4   D5   F5   A5   B5
   blow+slider     G3   C4   E4   A4   C5   E5   G5   C6   E6   G6   C7   E7
   draw+slider     A3   D4   G4   B4   D5   F5   A5   B5   D6   F6   A6   B6
 
-3 Irish / Paddy Richter D
+03 Irish / Paddy Richter D
   blow            A2   D3  Gb3   B3   D4  Gb4   A4   D5  Gb5   A5   D6  Gb6
   draw            B2   E3   A3  Db4   E4   G4   B4  Db5   E5   G5   B5  Db6
   blow+slider     A3   D4  Gb4   B4   D5  Gb5   A5   D6  Gb6   A6   D7  Gb7
   draw+slider     B3   E4   A4  Db5   E5   G5   B5  Db6   E6   G6   B6  Db7
 
-3 Irish / Paddy Richter E
+03 Irish / Paddy Richter E
   blow            B2   E3  Ab3  Db4   E4  Ab4   B4   E5  Ab5   B5   E6  Ab6
   draw           Db3  Gb3   B3  Eb4  Gb4   A4  Db5  Eb5  Gb5   A5  Db6  Eb6
   blow+slider     B3   E4  Ab4  Db5   E5  Ab5   B5   E6  Ab6   B6   E7  Ab7
   draw+slider    Db4  Gb4   B4  Eb5  Gb5   A5  Db6  Eb6  Gb6   A6  Db7  Eb7
 
-3 Irish / Major D
+03 Irish / Major D
   blow            A2  Db3   E3   G3   B3   D4  Gb4   A4  Db5   E5   G5   B5
   draw            B2   D3  Gb3   A3  Db4   E4   G4   B4   D5  Gb5   A5  Db6
   blow+slider    Bb2   D3   F3  Ab3   C4  Eb4   G4  Bb4   D5   F5  Ab5   C6
   draw+slider     C3  Eb3   G3  Bb3   D4   F4  Ab4   C5  Eb5   G5  Bb5   D6
 
-3 Irish / Major G
+03 Irish / Major G
   blow            D2  Gb2   A2   C3   E3   G3   B3   D4  Gb4   A4   C5   E5
   draw            E2   G2   B2   D3  Gb3   A3   C4   E4   G4   B4   D5  Gb5
   blow+slider    Eb2   G2  Bb2  Db3   F3  Ab3   C4  Eb4   G4  Bb4  Db5   F5
   draw+slider     F2  Ab2   C3  Eb3   G3  Bb3  Db4   F4  Ab4   C5  Eb5   G5
 
-3 Irish / Mixolydian D
+03 Irish / Mixolydian D
   blow            A2   C3   E3   G3   B3   D4  Gb4   A4   C5   E5   G5   B5
   draw            B2   D3  Gb3   A3   C4   E4   G4   B4   D5  Gb5   A5   C6
   blow+slider    Bb2  Db3   F3  Ab3   C4  Eb4   G4  Bb4  Db5   F5  Ab5   C6
   draw+slider     C3  Eb3   G3  Bb3  Db4   F4  Ab4   C5  Eb5   G5  Bb5  Db6
 
-3 Irish / Mixolydian A
+03 Irish / Mixolydian A
   blow            E2   G2   B2   D3  Gb3   A3  Db4   E4   G4   B4   D5  Gb5
   draw           Gb2   A2  Db3   E3   G3   B3   D4  Gb4   A4  Db5   E5   G5
   blow+slider     F2  Ab2   C3  Eb3   G3  Bb3   D4   F4  Ab4   C5  Eb5   G5
   draw+slider     G2  Bb2   D3   F3  Ab3   C4  Eb4   G4  Bb4   D5   F5  Ab5
 
-3 Irish / Dorian E
+03 Irish / Dorian E
   blow            B2   D3  Gb3   A3  Db4   E4   G4   B4   D5  Gb5   A5  Db6
   draw           Db3   E3   G3   B3   D4  Gb4   A4  Db5   E5   G5   B5   D6
   blow+slider     C3  Eb3   G3  Bb3   D4   F4  Ab4   C5  Eb5   G5  Bb5   D6
   draw+slider     D3   F3  Ab3   C4  Eb4   G4  Bb4   D5   F5  Ab5   C6  Eb6
 
-3 Irish / Dorian A
+03 Irish / Dorian A
   blow            E2   G2   B2   D3  Gb3   A3   C4   E4   G4   B4   D5  Gb5
   draw           Gb2   A2   C3   E3   G3   B3   D4  Gb4   A4   C5   E5   G5
   blow+slider     F2  Ab2   C3  Eb3   G3  Bb3  Db4   F4  Ab4   C5  Eb5   G5
   draw+slider     G2  Bb2  Db3   F3  Ab3   C4  Eb4   G4  Bb4  Db5   F5  Ab5
 
-3 Irish / Minor B
+03 Irish / Minor B
   blow           Gb2   A2  Db3   E3   G3   B3   D4  Gb4   A4  Db5   E5   G5
   draw            G2   B2   D3  Gb3   A3  Db4   E4   G4   B4   D5  Gb5   A5
   blow+slider     G2  Bb2   D3   F3  Ab3   C4  Eb4   G4  Bb4   D5   F5  Ab5
   draw+slider    Ab2   C3  Eb3   G3  Bb3   D4   F4  Ab4   C5  Eb5   G5  Bb5
 
-4 New Age / Aurora C
+04 New Age / Aurora C
   blow            C3   E3   G3   B3   C4   E4   G4   B4   C5   E5   G5   B5
   draw            E3   F3   A3   C4   E4   F4   A4   C5   E5   F5   A5   C6
   blow+slider     C3   E3   G3   A3   C4   E4   G4   A4   C5   E5   G5   A5
   draw+slider     D3   G3   A3   B3   D4   G4   A4   B4   D5   G5   A5   B5
 
-4 New Age / Lydian Dream D
+04 New Age / Lydian Dream D
   blow            D3  Gb3   A3  Db4   D4  Gb4   A4  Db5   D5  Gb5   A5  Db6
   draw            E3  Ab3   B3  Db4   E4  Ab4   B4  Db5   E5  Ab5   B5  Db6
   blow+slider     D3  Gb3   A3   B3   D4  Gb4   A4   B4   D5  Gb5   A5   B5
   draw+slider     E3  Gb3   A3  Db4   E4  Gb4   A4  Db5   E5  Gb5   A5  Db6
 
-4 New Age / Dorian Mist D
+04 New Age / Dorian Mist D
   blow            D3   F3   A3   C4   D4   F4   A4   C5   D5   F5   A5   C6
   draw            E3   G3   B3   D4   E4   G4   B4   D5   E5   G5   B5   D6
   blow+slider     E3   F3   A3   C4   E4   F4   A4   C5   E5   F5   A5   C6
   draw+slider     E3   G3   B3   D4   E4   G4   B4   D5   E5   G5   B5   D6
 
-4 New Age / Nocturne A
+04 New Age / Nocturne A
   blow            A2   C3   E3   G3   A3   C4   E4   G4   A4   C5   E5   G5
   draw            C3   E3   F3   A3   C4   E4   F4   A4   C5   E5   F5   A5
   blow+slider     A2   C3   D3   F3   A3   C4   D4   F4   A4   C5   D5   F5
   draw+slider     B2   D3   E3   A3   B3   D4   E4   A4   B4   D5   E5   A5
 
-4 New Age / Morning F
+04 New Age / Morning F
   blow            F2   G2   A2   C3   F3   G3   A3   C4   F4   G4   A4   C5
   draw            A2  Bb2   D3   F3   A3  Bb3   D4   F4   A4  Bb4   D5   F5
   blow+slider     F2   G2  Bb2   C3   F3   G3  Bb3   C4   F4   G4  Bb4   C5
   draw+slider     A2   C3   D3   F3   A3   C4   D4   F4   A4   C5   D5   F5
 
-4 New Age / Celestial E
+04 New Age / Celestial E
   blow            E2  Ab2   B2  Eb3   E3  Ab3   B3  Eb4   E4  Ab4   B4  Eb5
   draw           Gb2  Bb2  Db3   E3  Gb3  Bb3  Db4   E4  Gb4  Bb4  Db5   E5
   blow+slider     E2  Ab2   B2  Db3   E3  Ab3   B3  Db4   E4  Ab4   B4  Db5
   draw+slider    Gb2   B2  Db3   E3  Gb3   B3  Db4   E4  Gb4   B4  Db5   E5
 
-4 New Age / Sea Glass B
+04 New Age / Sea Glass B
   blow            B2  Db3   D3  Gb3   B3  Db4   D4  Gb4   B4  Db5   D5  Gb5
   draw            D3  Gb3   G3   B3   D4  Gb4   G4   B4   D5  Gb5   G5   B5
   blow+slider    Db3   D3  Gb3   A3  Db4   D4  Gb4   A4  Db5   D5  Gb5   A5
   draw+slider     E3  Gb3   A3   B3   E4  Gb4   A4   B4   E5  Gb5   A5   B5
 
-4 New Age / Golden Hour Bb
+04 New Age / Golden Hour Bb
   blow           Bb2   D3   F3   G3  Bb3   D4   F4   G4  Bb4   D5   F5   G5
   draw            C3  Eb3   G3  Ab3   C4  Eb4   G4  Ab4   C5  Eb5   G5  Ab5
   blow+slider    Bb2   D3   F3   G3  Bb3   D4   F4   G4  Bb4   D5   F5   G5
   draw+slider     C3  Eb3   F3  Bb3   C4  Eb4   F4  Bb4   C5  Eb5   F5  Bb5
 
-4 New Age / Starfield Eb
+04 New Age / Starfield Eb
   blow           Eb2   G2  Bb2   D3  Eb3   G3  Bb3   D4  Eb4   G4  Bb4   D5
   draw            G2  Ab2   C3  Eb3   G3  Ab3   C4  Eb4   G4  Ab4   C5  Eb5
   blow+slider    Eb2   G2  Bb2   C3  Eb3   G3  Bb3   C4  Eb4   G4  Bb4   C5
   draw+slider     F2  Ab2  Bb2  Eb3   F3  Ab3  Bb3  Eb4   F4  Ab4  Bb4  Eb5
 
-4 New Age / Open Sky G
+04 New Age / Open Sky G
   blow            G2   A2   D3   E3   G3   A3   D4   E4   G4   A4   D5   E5
   draw            B2   D3   E3   G3   B3   D4   E4   G4   B4   D5   E5   G5
   blow+slider     A2   B2   D3   E3   A3   B3   D4   E4   A4   B4   D5   E5
   draw+slider     A2   D3   E3   G3   A3   D4   E4   G4   A4   D5   E5   G5
 
-4 New Age / Glacier C
+04 New Age / Hymn C
+  blow            C2   E2   G2   C3   E3   G3   C4   E4   G4   C5   E5   G5
+  draw            F2   A2   C3   F3   A3   C4   F4   A4   C5   F5   A5   C6
+  blow+slider     C2   E2   A2   C3   E3   A3   C4   E4   A4   C5   E5   A5
+  draw+slider     D2   G2   B2   D3   G3   B3   D4   G4   B4   D5   G5   B5
+
+04 New Age / Hymn G
+  blow            G2   B2   D3   G3   B3   D4   G4   B4   D5   G5   B5   D6
+  draw            C3   E3   G3   C4   E4   G4   C5   E5   G5   C6   E6   G6
+  blow+slider     G2   B2   E3   G3   B3   E4   G4   B4   E5   G5   B5   E6
+  draw+slider     A2   D3  Gb3   A3   D4  Gb4   A4   D5  Gb5   A5   D6  Gb6
+
+04 New Age / Sus Bloom D
+  blow            D3   E3   A3   B3   D4   E4   A4   B4   D5   E5   A5   B5
+  draw            E3   G3   A3   D4   E4   G4   A4   D5   E5   G5   A5   D6
+  blow+slider     D3   E3   G3   A3   D4   E4   G4   A4   D5   E5   G5   A5
+  draw+slider     E3   A3   B3   D4   E4   A4   B4   D5   E5   A5   B5   D6
+
+04 New Age / Quartal Glow A
+  blow            A2   C3   D3   G3   A3   C4   D4   G4   A4   C5   D5   G5
+  draw            B2   D3   E3   A3   B3   D4   E4   A4   B4   D5   E5   A5
+  blow+slider     A2   D3   E3   G3   A3   D4   E4   G4   A4   D5   E5   G5
+  draw+slider     B2   E3  Gb3   A3   B3   E4  Gb4   A4   B4   E5  Gb5   A5
+
+04 New Age / In-sen E
+  blow            E2   A2   B2   D3   E3   A3   B3   D4   E4   A4   B4   D5
+  draw            F2   B2   D3   E3   F3   B3   D4   E4   F4   B4   D5   E5
+  blow+slider     E2   F2   A2   D3   E3   F3   A3   D4   E4   F4   A4   D5
+  draw+slider     F2   A2   B2   E3   F3   A3   B3   E4   F4   A4   B4   E5
+
+05 Jazz / ii-V-I C
+  blow            C3   E3   F3   A3   C4   E4   F4   A4   C5   E5   F5   A5
+  draw            E3   F3   A3   B3   E4   F4   A4   B4   E5   F5   A5   B5
+  blow+slider     D3   E3   G3   B3   D4   E4   G4   B4   D5   E5   G5   B5
+  draw+slider    Db3   E3   G3  Bb3  Db4   E4   G4  Bb4  Db5   E5   G5  Bb5
+
+05 Jazz / ii-V-I Bb
+  blow           Bb2   D3  Eb3   G3  Bb3   D4  Eb4   G4  Bb4   D5  Eb5   G5
+  draw            D3  Eb3   G3   A3   D4  Eb4   G4   A4   D5  Eb5   G5   A5
+  blow+slider     C3   D3   F3   A3   C4   D4   F4   A4   C5   D5   F5   A5
+  draw+slider     B2   D3   F3  Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5
+
+05 Jazz / Minor ii-V-i A
+  blow            A2   B2   D3   F3   A3   B3   D4   F4   A4   B4   D5   F5
+  draw            B2   D3   F3  Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5
+  blow+slider     A2   C3   E3  Gb3   A3   C4   E4  Gb4   A4   C5   E5  Gb5
+  draw+slider     B2   C3   E3   G3   B3   C4   E4   G4   B4   C5   E5   G5
+
+05 Jazz / So What D
+  blow            D3   E3   G3   A3   D4   E4   G4   A4   D5   E5   G5   A5
+  draw            E3  Gb3   A3   B3   E4  Gb4   A4   B4   E5  Gb5   A5   B5
+  blow+slider    Eb3   F3  Ab3  Bb3  Eb4   F4  Ab4  Bb4  Eb5   F5  Ab5  Bb5
+  draw+slider     F3   G3  Bb3   C4   F4   G4  Bb4   C5   F5   G5  Bb5   C6
+
+05 Jazz / Rhythm Bb
+  blow           Bb2   D3   F3   G3  Bb3   D4   F4   G4  Bb4   D5   F5   G5
+  draw            B2   D3   F3   G3   B3   D4   F4   G4   B4   D5   F5   G5
+  blow+slider    Bb2   C3  Eb3   G3  Bb3   C4  Eb4   G4  Bb4   C5  Eb5   G5
+  draw+slider     C3  Eb3   F3   A3   C4  Eb4   F4   A4   C5  Eb5   F5   A5
+
+05 Jazz / Blues F
+  blow            F2   A2   C3  Eb3   F3   A3   C4  Eb4   F4   A4   C5  Eb5
+  draw           Ab2  Bb2   D3   F3  Ab3  Bb3   D4   F4  Ab4  Bb4   D5   F5
+  blow+slider     G2  Bb2   C3   E3   G3  Bb3   C4   E4   G4  Bb4   C5   E5
+  draw+slider     G2  Bb2   D3   F3   G3  Bb3   D4   F4   G4  Bb4   D5   F5
+
+05 Jazz / Giant Steps B
+  blow            B2  Eb3  Gb3  Bb3   B3  Eb4  Gb4  Bb4   B4  Eb5  Gb5  Bb5
+  draw            C3   D3  Gb3   A3   C4   D4  Gb4   A4   C5   D5  Gb5   A5
+  blow+slider     B2   D3  Gb3   G3   B3   D4  Gb4   G4   B4   D5  Gb5   G5
+  draw+slider     D3   F3  Ab3  Bb3   D4   F4  Ab4  Bb4   D5   F5  Ab5  Bb5
+
+04 New Age / Glacier C
   blow            C2   E2   G2   B2   C3   E3   G3   B3   C4   E4   G4   B4
   draw            D2   F2   A2   D3   F3   A3   D4   F4   A4   D5   F5   A5
   blow+slider     C3   E3   G3   B3   C4   E4   G4   B4   C5   E5   G5   B5
   draw+slider     D3   F3   A3   D4   F4   A4   D5   F5   A5   D6   F6   A6
 
-4 New Age / Lydian Haze D
+04 New Age / Lydian Haze D
   blow            D2  Gb2   A2  Db3   D3  Gb3   A3  Db4   D4  Gb4   A4  Db5
   draw            E2  Ab2   B2   E3  Ab3   B3   E4  Ab4   B4   E5  Ab5   B5
   blow+slider     D3  Gb3   A3  Db4   D4  Gb4   A4  Db5   D5  Gb5   A5  Db6
   draw+slider     E3  Ab3   B3   E4  Ab4   B4   E5  Ab5   B5   E6  Ab6   B6
 
-4 New Age / Dusk A
+04 New Age / Dusk A
   blow            A2   C3   E3   G3   A3   C4   E4   G4   A4   C5   E5   G5
   draw            B2   D3  Gb3   B3   D4  Gb4   B4   D5  Gb5   B5   D6  Gb6
   blow+slider     A3   C4   E4   G4   A4   C5   E5   G5   A5   C6   E6   G6
   draw+slider     B3   D4  Gb4   B4   D5  Gb5   B5   D6  Gb6   B6   D7  Gb7
 
-4 New Age / Aeolian Tide F
+04 New Age / Aeolian Tide F
   blow            F2  Ab2   C3  Eb3   F3  Ab3   C4  Eb4   F4  Ab4   C5  Eb5
   draw            G2  Bb2  Eb3   G3  Bb3  Eb4   G4  Bb4  Eb5   G5  Bb5  Eb6
   blow+slider     F3  Ab3   C4  Eb4   F4  Ab4   C5  Eb5   F5  Ab5   C6  Eb6
   draw+slider     G3  Bb3  Eb4   G4  Bb4  Eb5   G5  Bb5  Eb6   G6  Bb6  Eb7
 
-4 New Age / Snow Pentatonic G
+04 New Age / Snow Pentatonic G
   blow            G2   B2   D3   E3   G3   B3   D4   E4   G4   B4   D5   E5
   draw            A2   D3   E3   A3   D4   E4   A4   D5   E5   A5   D6   E6
   blow+slider     G3   B3   D4   E4   G4   B4   D5   E5   G5   B5   D6   E6
   draw+slider     A3   D4   E4   A4   D5   E5   A5   D6   E6   A6   D7   E7
 
-4 New Age / Open Fifths E
+04 New Age / Open Fifths E
   blow            E2  Gb2   B2  Db3   E3  Gb3   B3  Db4   E4  Gb4   B4  Db5
   draw            G2   A2   D3   G3   A3   D4   G4   A4   D5   G5   A5   D6
   blow+slider     E3  Gb3   B3  Db4   E4  Gb4   B4  Db5   E5  Gb5   B5  Db6
   draw+slider     G3   A3   D4   G4   A4   D5   G5   A5   D6   G6   A6   D7
 
-4 New Age / Mixolydian Eb
+04 New Age / Mixolydian Eb
   blow           Eb2   G2  Bb2   C3  Eb3   G3  Bb3   C4  Eb4   G4  Bb4   C5
   draw            F2  Ab2  Db3   F3  Ab3  Db4   F4  Ab4  Db5   F5  Ab5  Db6
   blow+slider    Eb3   G3  Bb3   C4  Eb4   G4  Bb4   C5  Eb5   G5  Bb5   C6
   draw+slider     F3  Ab3  Db4   F4  Ab4  Db5   F5  Ab5  Db6   F6  Ab6  Db7
 
-4 New Age / Harmonics D
+04 New Age / Harmonics D
   blow            D2   A2   D3  Gb3   A3   C4   D4   E4  Gb4  Ab4   A4  Bb4
   draw            A2  Gb3   C4   E4  Ab4  Bb4  Db5  Eb5   F5   G5  Ab5  Bb5
   blow+slider     D3   A3   D4  Gb4   A4   C5   D5   E5  Gb5  Ab5   A5  Bb5
   draw+slider     A3  Gb4   C5   E5  Ab5  Bb5  Db6  Eb6   F6   G6  Ab6  Bb6
 
-5 Ambient / Quartal Ladder
+06 Ambient / Quartal Ladder
   blow            C2   F2  Bb2  Eb3  Ab3  Db4  Gb4   B4   E5   A5   D6   G6
   draw            D2   G2   C3   F3  Bb3  Eb4  Ab4  Db5  Gb5   B5   E6   A6
   blow+slider     G2   C3   F3  Bb3  Eb4  Ab4  Db5  Gb5   B5   E6   A6   D7
   draw+slider     A2   D3   G3   C4   F4  Bb4  Eb5  Ab5  Db6  Gb6   B6   E7
 
-5 Ambient / Lydian Clusters
+06 Ambient / Lydian Clusters
   blow            C3   D3   E3  Gb3   G3   A3   B3   C4   D4   E4  Gb4   G4
   draw            E3  Gb3   G3   A3   B3   C4   D4   E4  Gb4   G4   A4   B4
   blow+slider     C4   D4   E4  Gb4   G4   A4   B4   C5   D5   E5  Gb5   G5
   draw+slider     E4  Gb4   G4   A4   B4   C5   D5   E5  Gb5   G5   A5   B5
 
-5 Ambient / Open Fifths
+06 Ambient / Open Fifths
   blow            C2   D2   E2   G2   A2   C3   D3   E3   G3   A3   C4   D4
   draw            G2   A2   B2   D3   E3   G3   A3   B3   D4   E4   G4   A4
   blow+slider     C3   D3   E3   G3   A3   C4   D4   E4   G4   A4   C5   D5
   draw+slider     G3   A3   B3   D4   E4   G4   A4   B4   D5   E5   G5   A5
 
-5 Ambient / Dorian Thirds
+06 Ambient / Dorian Thirds
   blow            D3   F3   A3   C4   E4   G4   B4   D5   F5   A5   C6   E6
   draw            E3   G3   B3   D4   F4   A4   C5   E5   G5   B5   D6   F6
   blow+slider     D2   F2   A2   C3   E3   G3   B3   D4   F4   A4   C5   E5
   draw+slider     E2   G2   B2   D3   F3   A3   C4   E4   G4   B4   D5   F5
 
-5 Ambient / Pentatonic Rain
+06 Ambient / Pentatonic Rain
   blow            C3   D3   E3   G3   A3   C4   D4   E4   G4   A4   C5   D5
   draw            A3   C4   D4   E4   G4   A4   C5   D5   E5   G5   A5   C6
   blow+slider     C4   D4   E4   G4   A4   C5   D5   E5   G5   A5   C6   D6
   draw+slider     A4   C5   D5   E5   G5   A5   C6   D6   E6   G6   A6   C7
 
-6 Chromatic / Solo C
+07 Chromatic / Solo C
   blow            C3   E3   G3   C4   C4   E4   G4   C5   C5   E5   G5   C6
   draw            D3   F3   A3   B3   D4   F4   A4   B4   D5   F5   A5   B5
   blow+slider    Db3   F3  Ab3  Db4  Db4   F4  Ab4  Db5  Db5   F5  Ab5  Db6
   draw+slider    Eb3  Gb3  Bb3   C4  Eb4  Gb4  Bb4   C5  Eb5  Gb5  Bb5   C6
 
-6 Chromatic / Solo G
+07 Chromatic / Solo G
   blow            G2   B2   D3   G3   G3   B3   D4   G4   G4   B4   D5   G5
   draw            A2   C3   E3  Gb3   A3   C4   E4  Gb4   A4   C5   E5  Gb5
   blow+slider    Ab2   C3  Eb3  Ab3  Ab3   C4  Eb4  Ab4  Ab4   C5  Eb5  Ab5
   draw+slider    Bb2  Db3   F3   G3  Bb3  Db4   F4   G4  Bb4  Db5   F5   G5
 
-6 Chromatic / Low C
+07 Chromatic / Low C
   blow            C2   E2   G2   C3   C3   E3   G3   C4   C4   E4   G4   C5
   draw            D2   F2   A2   B2   D3   F3   A3   B3   D4   F4   A4   B4
   blow+slider    Db2   F2  Ab2  Db3  Db3   F3  Ab3  Db4  Db4   F4  Ab4  Db5
   draw+slider    Eb2  Gb2  Bb2   C3  Eb3  Gb3  Bb3   C4  Eb4  Gb4  Bb4   C5
 
-7 World / Hijaz D
+08 World / Hijaz D
   blow            D3  Eb3  Gb3   G3   A3  Bb3   C4   D4  Eb4  Gb4   G4   A4
   draw           Eb3  Gb3   G3   A3  Bb3   C4   D4  Eb4  Gb4   G4   A4  Bb4
   blow+slider     D4  Eb4  Gb4   G4   A4  Bb4   C5   D5  Eb5  Gb5   G5   A5
   draw+slider    Eb4  Gb4   G4   A4  Bb4   C5   D5  Eb5  Gb5   G5   A5  Bb5
 
-7 World / Raga Bhairav C
+08 World / Raga Bhairav C
   blow            C3  Db3   E3   F3   G3  Ab3   B3   C4  Db4   E4   F4   G4
   draw           Db3   E3   F3   G3  Ab3   B3   C4  Db4   E4   F4   G4  Ab4
   blow+slider     C4  Db4   E4   F4   G4  Ab4   B4   C5  Db5   E5   F5   G5
   draw+slider    Db4   E4   F4   G4  Ab4   B4   C5  Db5   E5   F5   G5  Ab5
 
-7 World / Hungarian Minor A
+08 World / Hungarian Minor A
   blow            A2   B2   C3  Eb3   E3   F3  Ab3   A3   B3   C4  Eb4   E4
   draw            B2   C3  Eb3   E3   F3  Ab3   A3   B3   C4  Eb4   E4   F4
   blow+slider     A3   B3   C4  Eb4   E4   F4  Ab4   A4   B4   C5  Eb5   E5
   draw+slider     B3   C4  Eb4   E4   F4  Ab4   A4   B4   C5  Eb5   E5   F5
 
-7 World / Hirajoshi E
+08 World / Hirajoshi E
   blow            E2  Gb2   G2   B2   C3   E3  Gb3   G3   B3   C4   E4  Gb4
   draw           Gb2   G2   B2   C3   E3  Gb3   G3   B3   C4   E4  Gb4   G4
   blow+slider     E3  Gb3   G3   B3   C4   E4  Gb4   G4   B4   C5   E5  Gb5
   draw+slider    Gb3   G3   B3   C4   E4  Gb4   G4   B4   C5   E5  Gb5   G5
 
-7 World / Pelog C
+08 World / Pelog C
   blow            C3  Db3  Eb3   G3  Ab3   C4  Db4  Eb4   G4  Ab4   C5  Db5
   draw           Db3  Eb3   G3  Ab3   C4  Db4  Eb4   G4  Ab4   C5  Db5  Eb5
   blow+slider     C4  Db4  Eb4   G4  Ab4   C5  Db5  Eb5   G5  Ab5   C6  Db6
   draw+slider    Db4  Eb4   G4  Ab4   C5  Db5  Eb5   G5  Ab5   C6  Db6  Eb6
 
-7 World / Slendro C
+08 World / Slendro C
   blow            C3   D3   F3   G3   A3   C4   D4   F4   G4   A4   C5   D5
   draw            D3   F3   G3   A3   C4   D4   F4   G4   A4   C5   D5   F5
   blow+slider     C4   D4   F4   G4   A4   C5   D5   F5   G5   A5   C6   D6
   draw+slider     D4   F4   G4   A4   C5   D5   F5   G5   A5   C6   D6   F6
 
-7 World / Double Harmonic E
+08 World / Double Harmonic E
   blow            E2   F2  Ab2   A2   B2   C3  Eb3   E3   F3  Ab3   A3   B3
   draw            F2  Ab2   A2   B2   C3  Eb3   E3   F3  Ab3   A3   B3   C4
   blow+slider     E3   F3  Ab3   A3   B3   C4  Eb4   E4   F4  Ab4   A4   B4
   draw+slider     F3  Ab3   A3   B3   C4  Eb4   E4   F4  Ab4   A4   B4   C5
 
-8 Experimental / Overtones
+09 Experimental / Overtones
   blow            C2   G2   C3   E3   G3  Bb3   C4   D4   E4  Gb4   G4  Ab4
   draw            G2   E3  Bb3   D4  Gb4  Ab4   B4  Db5  Eb5   F5  Gb5  Ab5
   blow+slider     C3   G3   C4   E4   G4  Bb4   C5   D5   E5  Gb5   G5  Ab5
   draw+slider     G3   E4  Bb4   D5  Gb5  Ab5   B5  Db6  Eb6   F6  Gb6  Ab6
 
-8 Experimental / Undertones
+09 Experimental / Undertones
   blow            E3   F3  Gb3  Ab3  Bb3   C4   D4   F4  Ab4   C5   F5   C6
   draw            E2  Gb2   G2   A2   B2  Db3   E3  Gb3  Bb3   D4  Ab4   F5
   blow+slider     E2   F2  Gb2  Ab2  Bb2   C3   D3   F3  Ab3   C4   F4   C5
   draw+slider     E1  Gb1   G1   A1   B1  Db2   E2  Gb2  Bb2   D3  Ab3   F4
 
-8 Experimental / Mystic Tritone
+09 Experimental / Mystic Tritone
   blow            C3   D3   E3  Gb3   A3  Bb3   C4   D4   E4  Gb4   A4  Bb4
   draw           Gb3  Ab3  Bb3   C4  Eb4   E4  Gb4  Ab4  Bb4   C5  Eb5   E5
   blow+slider     C4   D4   E4  Gb4   A4  Bb4   C5   D5   E5  Gb5   A5  Bb5
   draw+slider    Gb4  Ab4  Bb4   C5  Eb5   E5  Gb5  Ab5  Bb5   C6  Eb6   E6
 
-8 Experimental / Mirror
+09 Experimental / Mirror
   blow            D4   E4   F4   G4   A4  Bb4   C5   D5   E5   F5   G5   A5
   draw            D4   C4   B3   A3   G3  Gb3   E3   D3   C3   B2   A2   G2
   blow+slider     D5   E5   F5   G5   A5  Bb5   C6   D6   E6   F6   G6   A6
   draw+slider     D3   C3   B2   A2   G2  Gb2   E2   D2   C2   B1   A1   G1
 
-8 Experimental / Hexatonic Glass
+09 Experimental / Hexatonic Glass
   blow            C3  Db3   E3   F3  Ab3   A3   C4  Db4   E4   F4  Ab4   A4
   draw            E3   G3  Ab3   B3   C4  Eb4   E4   G4  Ab4   B4   C5  Eb5
   blow+slider     C4  Db4   E4   F4  Ab4   A4   C5  Db5   E5   F5  Ab5   A5
   draw+slider     E4   G4  Ab4   B4   C5  Eb5   E5   G5  Ab5   B5   C6  Eb6
 
-8 Experimental / Messiaen Mode 3
+09 Experimental / Messiaen Mode 3
   blow            C3   D3  Eb3   E3  Gb3   G3  Ab3  Bb3   B3   C4   D4  Eb4
   draw            E3  Gb3   G3  Ab3  Bb3   B3   C4   D4  Eb4   E4  Gb4   G4
   blow+slider     C4   D4  Eb4   E4  Gb4   G4  Ab4  Bb4   B4   C5   D5  Eb5
   draw+slider     E4  Gb4   G4  Ab4  Bb4   B4   C5   D5  Eb5   E5  Gb5   G5
 
-8 Experimental / Augmented
+09 Experimental / Augmented
   blow            C3   E3  Ab3   C4   E4  Ab4   C5   E5  Ab5   C6   E6  Ab6
   draw            D3  Gb3  Bb3   D4  Gb4  Bb4   D5  Gb5  Bb5   D6  Gb6  Bb6
   blow+slider    Db3   F3   A3  Db4   F4   A4  Db5   F5   A5  Db6   F6   A6
   draw+slider    Eb3   G3   B3  Eb4   G4   B4  Eb5   G5   B5  Eb6   G6   B6
 
-8 Experimental / Diminished
+09 Experimental / Diminished
   blow            C3  Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5  Gb5   A5
   draw            D3   F3  Ab3   B3   D4   F4  Ab4   B4   D5   F5  Ab5   B5
   blow+slider    Db3   E3   G3  Bb3  Db4   E4   G4  Bb4  Db5   E5   G5  Bb5
   draw+slider    Eb3  Gb3   A3   C4  Eb4  Gb4   A4   C5  Eb5  Gb5   A5   C6
 
-9 Dissonant / Iwato Void
+10 Dissonant / Iwato Void
   blow            C2  Db2   F2  Gb2  Bb2   C3  Db3   F3  Gb3  Bb3   C4  Db4
   draw            G2  Ab2   C3  Db3   F3   G3  Ab3   C4  Db4   F4   G4  Ab4
   blow+slider     C3  Db3   F3  Gb3  Bb3   C4  Db4   F4  Gb4  Bb4   C5  Db5
   draw+slider     G3  Ab3   C4  Db4   F4   G4  Ab4   C5  Db5   F5   G5  Ab5
 
-9 Dissonant / Semitone Cluster
+10 Dissonant / Semitone Cluster
   blow            C3  Db3   D3  Eb3   E3   F3  Gb3   G3  Ab3   A3  Bb3   B3
   draw           Db3   D3  Eb3   E3   F3  Gb3   G3  Ab3   A3  Bb3   B3   C4
   blow+slider    Gb3   G3  Ab3   A3  Bb3   B3   C4  Db4   D4  Eb4   E4   F4
   draw+slider     G3  Ab3   A3  Bb3   B3   C4  Db4   D4  Eb4   E4   F4  Gb4
 
-9 Dissonant / Tritone Grid
+10 Dissonant / Tritone Grid
   blow            C2  Gb2   G2  Db3   D3  Ab3   A3  Eb4   E4  Bb4   B4   F5
   draw           Eb2   A2  Bb2   E3   F3   B3   C4  Gb4   G4  Db5   D5  Ab5
   blow+slider    Db2   G2  Ab2   D3  Eb3   A3  Bb3   E4   F4   B4   C5  Gb5
   draw+slider     E2  Bb2   B2   F3  Gb3   C4  Db4   G4  Ab4   D5  Eb5   A5
 
-9 Dissonant / Broken Sevenths
+10 Dissonant / Broken Sevenths
   blow            C2   B2  Eb2   D3  Gb2   F3   A2  Ab3   C3   B3  Eb3   D4
   draw           Db2   C3   E2  Eb3   G2  Gb3  Bb2   A3  Db3   C4   E3  Eb4
   blow+slider    Gb2   F3   A2  Ab3   C3   B3  Eb3   D4  Gb3   F4   A3  Ab4
   draw+slider     G2  Gb3  Bb2   A3  Db3   C4   E3  Eb4   G3  Gb4  Bb3   A4
 
-9 Dissonant / Prime Steps
+10 Dissonant / Prime Steps
   blow            E2   F2   G2  Bb2  Eb3   E3  Gb3   A3   D4  Eb4   F4  Ab4
   draw            F2  Gb2  Ab2   B2   E3   F3   G3  Bb3  Eb4   E4  Gb4   A4
   blow+slider    Bb2   B2  Db3   E3   A3  Bb3   C4  Eb4  Ab4   A4   B4   D5
   draw+slider    Eb3   E3  Gb3   A3   D4  Eb4   F4  Ab4  Db5   D5   E5   G5
 
-9 Dissonant / Locrian Cracks B
+10 Dissonant / Locrian Cracks B
   blow            B2   C3   D3   E3   F3   G3   A3   B3   C4   D4   E4   F4
   draw            C3   D3   E3   F3   G3   A3   B3   C4   D4   E4   F4   G4
   blow+slider    Bb2   B2  Db3  Eb3   E3  Gb3  Ab3  Bb3   B3  Db4  Eb4   E4
