@@ -1,2 +1,2 @@
-Fold Grit Detune Tone;
-0.3 0.2 0.35 0.55;
+Fold Grit Detune Tone Saw2 BrOpen Drift Bend;
+0.3 0.2 0.35 0.55 0.5 0.5 0 0.5;

@@ -14,6 +14,7 @@ Outlet: one [outlet~], mono.
 
 Shared values you can read anywhere in the engine:
   [r~ eng-p1~] .. [r~ eng-p4~]  the 4 PLAY knobs, 0..1, smoothed   ([r eng-p1] .. control rate)
+  [r~ eng-p5~] .. [r~ eng-p8~]  PLAY2 (hold low C, turn knobs 1-4): 4 more, the same way
                  (the bundled engines write this as [r~ $1-p1~]: the host creates every engine with
                   the argument "eng", so it is the same thing)
   Every engine in the folder is created once when the patch loads and switched off until selected,
@@ -25,8 +26,8 @@ Shared values you can read anywhere in the engine:
 Helpers: lib/bsaw.pd (band-limited saw: [lib/bsaw] inlets freq~, [r~ eng-sawk] / freq~).
 
 engines/NAME.txt (optional):
-  line 1: the 4 knob names shown on the PLAY page (one word each)
-  line 2: their default values 0..1
+  line 1: the 4 knob names shown on the PLAY page (one word each), then up to 4 more for PLAY2
+  line 2: their default values 0..1 (PLAY2's default to 0.5 if not given)
 e.g.   Fold Grit Detune Tone;
        0.3 0.2 0.4 0.5;
 

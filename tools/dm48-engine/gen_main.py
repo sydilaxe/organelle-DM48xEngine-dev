@@ -45,7 +45,7 @@ def build(out_dir):
         y += 22
     y = 90
     vals = ("engmode engcurve engnr enggr engpage englstate engllen engltop engldub engli englnum englpos "
-            "englcpos englclay engcount engsel engpv1 engpv2 engpv3 engpv4 engoctb engocts engmout engsending engrxmute engrsize engfreeze engfzk engfzs engfzhold engbeat engheld engmoved englanc englspd englcur englcnt engarpon engarpbr engarpi engarpn engarpdiv engperm engarppat engarpoct engarpgate engarpvol engarpdens engarpspread engarprat engcombok engtunidx enggn enggv "
+            "englcpos englclay engcount engsel engpv1 engpv2 engpv3 engpv4 engpv5 engpv6 engpv7 engpv8 engp2ret engoctb engocts engmout engsending engrxmute engrsize engfreeze engfzk engfzs engfzhold engbeat engheld engmoved englanc englspd englcur englcnt engarpon engarpbr engarpi engarpn engarpdiv engperm engarppat engarpoct engarpgate engarpvol engarpdens engarpspread engarprat engcombok engtunidx enggn enggv "
             "dmxp dmxe dmxr dmxk dmxn dmxc dmxd dmxst dmxi dmxsel dmxcount dmxkey dmxndirs dmxdir dmxk1 engnheld englastp engglide enggwhen enggfrom engvmode engmvel engmkey engmcur engpidx engsP engnow engsbd engsbp engslt engslp engcpu engcpupk engcpuf engcpufpk engcpushow engrowbusy engrowpend engldirty englrdirty englspos englsposr englbl englbh englbm").split()
     vals = vals + sec_aloop.VALUES
     for i, nm in enumerate(vals):

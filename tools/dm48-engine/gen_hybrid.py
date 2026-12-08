@@ -3,7 +3,7 @@ dirty chain). Each mode is its own [switch~] subpatch, so only the chosen ones c
 crossfades the old and the new mode over 10 ms. Native signal objects only (ex() compiles formulas, see sigexpr)."""
 import math
 from pdgen import Canvas
-from gen_engines import frame, mul, add, chain, ex, softclip, finish, r, Ctl
+from gen_engines import frame, mul, add, chain, ex, softclip, finish, r, Ctl, pk, pctl
 from sec_core import to, msg_to
 
 
@@ -237,17 +237,19 @@ def hybrid(path):
     bamt = r(e, "eng-bamt~", 650, 30)
     eb = mul(e, env, bamt, 650, 80)
     c = Ctl(e, 300, 100)                                  # pitch -> Hz, saw rate at sr/8
-    fi = c.freq(pl)
+    fi = c.freq(pl, c.pmod(env))
     f = c.f(fi)
     nn = c.f(c.ex("$v1 / max(1, $v2)", [c.i(r(e, "eng-sawk", 150, 80)), fi]))
     src = modes(e, "$1-p1", ["src-phase", "src-vowel", "src-pulse", "src-breath"],
                 [src_phase, src_vowel, src_pulse, src_breath], [f, eb, nn], 20, 200,
                 gains=[0.8366, 1.4622, 0.8660, 1.0902])       # level-matched (t_loud)
+    air = mul(e, e.obj("noise~", 450, 250), ex(e, "$v1 * $v2 * 0.3", [eb, pk(e, 6)], 520, 250), 450, 275)   # Air
     body = modes(e, "$1-p2", ["body-filter", "body-modal", "body-strings", "body-tube"],
-                 [body_filter, body_modal, body_strings, body_tube], [src, f, eb], 20, 300,
+                 [body_filter, body_modal, body_strings, body_tube], [add(e, src, air, 20, 275), f, eb], 20, 300,
                  gains=[1.5223, 1.0471, 0.6683, 1.1028])
     sub = mul(e, chain(e, f, ["*~ 0.5", "osc~"], 600, 300), r(e, "eng-body~", 700, 300), 600, 350)
-    finish(e, add(e, softclip(e, body, 20, 400), sub, 20, 520), env, 0.72, 20, 560, path)
+    drv = mul(e, body, ex(e, "pow(4, $v1 * 2 - 1)", [pk(e, 5)], 300, 380), 20, 380)   # Drive: x 0.25 .. 4 (x 1)
+    finish(e, add(e, softclip(e, drv, 20, 400), sub, 20, 520), env, 0.72, 20, 560, path)
 
 
 # ================================================================== Doom
@@ -320,11 +322,12 @@ def doom(path):
                            "Rip, Tear, Metal or Flesh (knob 1; only the chosen one runs). Breath pushes clean to dirty "
                            "and ducks the clean side. Knobs: Chain, Mod, Dirt, Tone")
     p2, p3, p4, bamt = (r(e, n, 650 + i * 90, 30) for i, n in enumerate(("$1-p2~", "$1-p3~", "$1-p4~", "eng-bamt~")))
-    es = chain(e, env, ["lop~ 8"], 300, 80)
+    es = chain(e, env, ["lop~ 8"], 300, 80)             # (Swell: 32 .. 2 Hz)
+    e.c(pctl(e, 5, "8 * pow(4, 1 - $f1 * 2)"), 0, es, 1)
     eb = mul(e, es, bamt, 650, 80)
     c = Ctl(e, 300, 100)                                  # pitch, the detuned twin, the tone cutoff at sr/8
     ebi = c.i(eb)
-    fi = c.freq(pl)
+    fi = c.freq(pl, c.pmod(env))
     f = c.f(fi)
     fb = c.f(c.ex("$v1 * (1.004 + $v2 * 0.004)", [fi, ebi]))
     m = ex(e, "$v1 * $v1 * 1.4 + $v2 * 0.9", [p2, eb], 400, 180)       # cross-mod index
@@ -339,7 +342,7 @@ def doom(path):
     d = ex(e, "min(1, $v1 * (0.35 + $v2 * 0.9) + $v2 * 0.15)", [p3, eb], 400, 450)
     dirty = modes(e, "$1-p1", ["rip", "tear", "metal", "flesh"], [ch_rip, ch_tear, ch_metal, ch_flesh],
                   [clean, f, eb, d], 20, 520, gains=[1, 1.1092, 1.1749, 1])
-    mix = ex(e, "$v1 * (1 - $v3 * 0.7) + $v2 * $v3", [clean, dirty, d], 20, 560)
+    mix = ex(e, "$v1 * (1 - $v3 * $v4 * 1.4) + $v2 * $v3", [clean, dirty, d, pk(e, 6)], 20, 560)   # Duck (0.7)
     cut = c.o(c.ex("min(6500, 150 * pow(2, $v1 * 5.4 + $v2 * 1.2 + ($v3 - 0.5)))", [c.i(p4), ebi, c.i(tb)]))
     lp = e.obj("vcf~ 1", 20, 660)
     e.c(mix, 0, lp, 0)

@@ -1,2 +1,2 @@
-Cutoff Spread Swell Warmth;
-0.5 0.5 0.5 0.4;
+Cutoff Spread Swell Warmth Reso BrOpen Drift Bend;
+0.5 0.5 0.5 0.4 0.5 0.5 0 0.5;

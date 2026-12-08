@@ -18,6 +18,8 @@ KEYS  (the Organelle keyboard is a control surface; play the DM48X)
               A audio loop rec/play/dub (hold 1 s = clear)  A# audio undo  B audio stop/start
  D# PANIC: notes off, loops stop (kept), freeze/throw/arp off, delay and reverb emptied.
  Keys act when released. Hold a key and turn a knob for a combo:
+   low C + knob  PLAY2: 4 more engine parameters (knobs 1-2 the engine's own, 3 Drift, 4 Bend);
+              release low C to go back. Defaults = the engine's normal sound.
    B + knob   loop speed: centre normal, left = reverse (faster further left),
               right = forward (faster further right). MIDI clock follows.
    C + knob   reverb size      C# + knob  throw feedback     E + knob  reverb amount

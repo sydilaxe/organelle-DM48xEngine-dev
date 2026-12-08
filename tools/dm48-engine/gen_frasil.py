@@ -12,7 +12,7 @@ Slow signals run at 1/8 of the sample rate (Ctl, see gen_engines.py): frequencie
 audio leaves interpolated or stays at full rate. A layer that is turned all the way down is switched off."""
 import math
 from pdgen import Canvas
-from gen_engines import frame, mul, add, chain, ex, softclip, finish, r, Ctl
+from gen_engines import frame, mul, add, chain, ex, softclip, finish, r, Ctl, pk, pctl
 from gen_hybrid import switched
 from sec_core import to, msg_to
 
@@ -162,10 +162,11 @@ def frasil(path):
                            "and opens it; MPE timbre (CC 74) opens it per note. Knobs: Layers (choir .. partials), Souffle, Motion, Timbre. Each layer runs "
                            "(with its own slow-rate controls) only while it is turned up.")
     p1, p2, bamt = (r(e, n, 650 + i * 90, 30) for i, n in enumerate(("$1-p1~", "$1-p2~", "eng-bamt~")))
-    es = chain(e, env, ["lop~ 3"], 300, 80)               # a slow swell, as a drone breathes
+    es = chain(e, env, ["lop~ 3"], 300, 80)               # a slow swell, as a drone breathes (Swell: 12 .. 0.75 Hz)
+    e.c(pctl(e, 5, "3 * pow(4, 1 - $f1 * 2)"), 0, es, 1)
     prs = mul(e, es, bamt, 650, 80)                       # the 'pressure': breath x Breath>Tone
     c = Ctl(e, 300, 120)                                  # pitch -> Hz and the saws' rate at sr/8
-    fi = c.freq(pl)
+    fi = c.freq(pl, c.pmod(env))
     f = c.f(fi)
     nn = c.f(c.ex("$v1 / max(1, $v2)", [c.i(r(e, "eng-sawk", 150, 80)), fi]))
     # what opens the layers: breath, and the MPE timbre (CC 74 / slide, 0.5 neutral) per note
@@ -178,7 +179,7 @@ def frasil(path):
                  mul(e, part, ex(e, "1 - (1 - $v1) * (1 - $v1)", [p1], 150, 440), 150, 475), 20, 500)
     mix = add(e, layers, mul(e, souf, p2, 300, 475), 20, 530)
     # breath swells it (up to +4 dB louder), warmth (a soft saturation), the body tone
-    sw = ex(e, "0.75 + $v1 * 0.5", [prs], 500, 530)
+    sw = ex(e, "0.75 + $v1 * $v2", [prs, pk(e, 6)], 500, 530)            # BrSwell (0.5)
     warm = softclip(e, mul(e, mix, sw, 20, 560), 20, 580)
     body = mul(e, chain(e, f, ["*~ 0.5", "osc~"], 400, 650), r(e, "eng-body~", 500, 650), 400, 700)
     finish(e, add(e, warm, chain(e, body, ["*~ 0.6"], 400, 720), 20, 740), es, 1.1, 20, 770, path)
@@ -214,8 +215,10 @@ def glint(path):
     pi3 = mul(e, mul(e, pingi, pingi, 300, 240), pingi, 300, 265)
     c = Ctl(e, 500, 300)
     cs = c.s
-    vib = mul(cs, cs.obj("osc~ 5.2", 400, 80), c.ex("(1 - $v1) * 0.12", [c.i(ping)]), 400, 110)
-    fi = c.freq(pl, vib)
+    vo = cs.obj("osc~ 5.2", 400, 80)
+    cs.c(chain(cs, cs.obj("r $1-p6", 500, 30), ["expr 5.2 * pow(2, $f1 * 2 - 1)"], 500, 55), 0, vo, 0)   # VibRate
+    vib = mul(cs, vo, c.ex("(1 - $v1) * $v2 * 0.24", [c.i(ping), c.i(pk(e, 5))]), 400, 110)          # VibDepth
+    fi = c.freq(pl, c.pmod(env, vib))
     rt = chain(cs, cs.obj("r $1-p1", 600, 80),
                [f"expr int(min(max($f1, 0), 0.999) * {len(RATIOS)})",
                 "sel " + " ".join(str(k) for k in range(len(RATIOS)))], 600, 105)

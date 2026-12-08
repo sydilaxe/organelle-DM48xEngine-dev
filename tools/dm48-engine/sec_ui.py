@@ -3,7 +3,7 @@ from pdgen import Canvas
 from gen_voice import JUST
 from sec_core import chain, to, msg_to, setv, NOTE_NAMES
 
-PAGES = ["PLAY", "SHAPE", "FX", "SETUP", "TUNE", "ENGINE", "LIBRARY", "VOICE", "ARP", "ARP-BR"]
+PAGES = ["PLAY", "SHAPE", "FX", "SETUP", "TUNE", "ENGINE", "LIBRARY", "VOICE", "ARP", "ARP-BR", "PLAY2"]
 P = {n: i for i, n in enumerate(PAGES)}
 LIB = P["LIBRARY"]
 
@@ -32,6 +32,7 @@ def handler(c, x, y, entry, default, apply_objs, disp_objs, disp_msg, page, bar=
 
 # (page, knob) -> where its current value (0..1) lives. These knobs move relative to the value (no jumps).
 REL_CUR = {(0, 1): "engpv1", (0, 2): "engpv2", (0, 3): "engpv3", (0, 4): "engpv4",
+           (10, 1): "engpv5", (10, 2): "engpv6", (10, 3): "engpv7", (10, 4): "engpv8",
            (1, 1): "engcurbamt", (1, 2): "engcurbody", (1, 3): "engcurrelease",
            (2, 1): "engcurdtime", (2, 2): "engcurdfb", (2, 3): "engcurdmix", (2, 4): "engcurrmix",
            (5, 3): "engcurlevel", (7, 2): "engcurglide",
@@ -158,7 +159,14 @@ def ui():
         kpos = to(u, u.obj(f"r knob{k}", x, 125), "t f f", x, 140)
         to(u, kpos, f"v engkl{k}", x + 60, 160)
         kt = to(u, kpos, "t f b", x, 175, outlet=1)
-        held = to(u, kt, "expr engheld >= 0", x + 60, 200, outlet=1)
+        kb = to(u, kt, "t b b", x + 160, 200, outlet=1)
+        # low C held: this knob is PLAY2's (engine parameters 5-8). Mark the key as used, show the page.
+        p2 = chain(u, kb, ["expr engheld == 60", "sel 1", "t b b"], x + 160, 225, outlet=1)
+        setv(u, p2, "engmoved", 1, x + 220, 300, outlet=1)
+        p2p = chain(u, p2, ["expr engpage", "moses 10", "t b f"], x + 160, 300)   # not on PLAY2 yet:
+        to(u, p2p, "v engp2ret", x + 220, 400, outlet=1)          # remember the page to go back to, then show PLAY2
+        to(u, p2p, "s $0-p2show", x + 160, 400)
+        held = to(u, kb, "expr (engheld >= 0) && (engheld != 60)", x + 60, 200)
         free = u.obj("spigot", x, 200)
         cmb = u.obj("spigot", x + 60, 250)
         u.c(held, 0, cmb, 1)
@@ -200,6 +208,27 @@ def ui():
         u.c(t3, 1, pk, 2)
         u.c(chain(u, t3, ["* 100", "i"], x, Y + 100), 0, pk, 0)
         to(u, msg_to(u, pk, f"{k} $3 $2 $1", x, Y + 150), "s $0-row0", x, Y + 175)
+    # ---- PLAY2: engine parameters 5-8, shown while low C is held and a knob turned
+    to(u, msg_to(u, u.obj("r $0-p2show", 900, Y - 100), "10", 900, Y - 75), "s eng-page", 900, Y - 50)
+    for k in range(1, 5):
+        x = 20 + (k - 1) * 220
+        j = k + 4
+        kt_ = to(u, u.obj(f"r $0-k{k}p10", x, Y + 225), "t b f", x, Y + 250)
+        to(u, kt_, f"s $0-pv{j}", x + 60, Y + 275, outlet=1)
+        to(u, kt_, "s $0-pstore", x, Y + 275)
+        st = u.obj("f 0.5", x, Y + 325)
+        u.c(u.obj(f"r $0-pv{j}", x, Y + 300), 0, st, 0)
+        u.c(u.obj("r $0-refresh0", x + 70, Y + 300), 0, st, 0)     # (an engine load re-sends 5-8 too)
+        u.c(u.obj("r $0-refresh10", x + 140, Y + 300), 0, st, 0)
+        tt = to(u, st, "t f f", x, Y + 350)
+        to(u, tt, f"s eng-p{j}", x + 100, Y + 375, outlet=1)
+        to(u, tt, f"v engpv{j}", x + 100, Y + 400, outlet=1)
+        pk = u.obj("pack 0 s 0", x, Y + 425)
+        u.c(u.obj(f"r $0-pname{j}", x + 60, Y + 400), 0, pk, 1)
+        t3 = to(u, tt, "t f f", x, Y + 375)
+        u.c(t3, 1, pk, 2)
+        u.c(chain(u, t3, ["* 100", "i"], x, Y + 400), 0, pk, 0)
+        to(u, msg_to(u, pk, f"{k} $3 $2 $1", x, Y + 450), "s $0-row10", x, Y + 475)
     # ---- SHAPE
     Y = 760
     for k, nm in ((1, "bamt"), (2, "body"), (3, "release")):

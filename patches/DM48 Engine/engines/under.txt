@@ -1,2 +1,2 @@
-Subs Drive Tone Octave;
-0.5 0.3 0.4 0.4;
+Subs Drive Tone Octave Reso BrDrive Drift Bend;
+0.5 0.3 0.4 0.4 0.5 0.5 0 0.5;

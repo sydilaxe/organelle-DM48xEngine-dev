@@ -107,6 +107,7 @@ def keys():
     ky = Canvas("keys", w=1500, h=800)
     ky.comment("Low octave: C play  C# library  D shape  D# panic  E fx  F setup  F# voice  G tune  G# arp (again: arp breath)  A engine  A# loop undo  B loop stop/start", 20, 5)
     ky.comment("High octave: C freeze (tap = add a layer, hold = off)  C# delay throw (hold)  D octave down  D# octave up  E wet only  F tap tempo  F# arpeggiator  G breath permutations", 20, 22)
+    ky.comment("Hold low C + turn a knob: PLAY2 (engine parameters 5-8)", 20, 56)
     ky.comment("Hold + turn a knob: B = loop speed/direction  C = reverb size  C# = throw feedback  E = reverb amount  F = tempo", 20, 39)
     ku = chain(ky, ky.obj("r notesRaw", 20, 70), ["unpack 0 0"], 20, 95)
     vel = ky.obj("f", 150, 145)
@@ -136,6 +137,9 @@ def keys():
     ky.c(to(ky, rt, "expr ($f1 == engheld) && (engmoved == 0)", 350, 250, outlet=2), 0, act, 1)
     ky.c(rt, 1, act, 0)
     setv(ky, rt, "engheld", -1, 550, 250, outlet=0)
+    # low C released after turning PLAY2's knobs: back to the page before
+    p2r = chain(ky, to(ky, rl, "sel 60", 650, 225), ["expr if(engpage == 10, engp2ret, -1)", "moses 0"], 650, 250)
+    to(ky, p2r, "s eng-page", 650, 300, outlet=1)
     # throw always ends on release
     to(ky, msg_to(ky, to(ky, rl, "sel 73", 450, 225), "0", 450, 250), "s eng-throw", 450, 275)
     fsel = to(ky, act, "sel 60 61 62 63 64 65 67 69 70 71 72 74 75 76 77 78 79 80 81 82 83", 250, 330)
